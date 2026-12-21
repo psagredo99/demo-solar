@@ -80,7 +80,9 @@ le interesa, pide presupuesto, que se registra como oportunidad en Salesforce. D
 
 - **Plan**: `pruebas/Plan de Pruebas Calculadora Solar.xlsx` (hoja «Casos de Prueba»; no se versiona mientras nombre
   al cliente).
-- **Batería de demo** (`/run-test-plan` sin argumentos), en este orden: `CP-007, CP-003, CP-013, CP-037, CP-073`.
+- **Batería de demo** (`/run-test-plan` sin argumentos), en este orden: `CP-007, CP-003, CP-013, CP-073, CP-071`.
+  CP-073 pide presupuesto sin marcar las comunicaciones comerciales; CP-071, con otro email (`cp071@pruebas.example.com`),
+  marcándolas: las dos solicitudes deben registrarse.
 - **Plugin sf-ui-skills**: en local, la carpeta `plugin` del clon de sf-ui-skills (variable `SFUI_PLUGIN`, o `~/sf-skills/plugin`); en CI, `/tmp/sf-ui-skills/plugin`.
 - **pandoc**: el del PATH; en Windows, si no está, `%LOCALAPPDATA%/Pandoc/pandoc.exe`.
 - **Diferencias conocidas** entre el plan y la calculadora actual: consumo de 500 a 50.000 kWh (el plan dice 100 a

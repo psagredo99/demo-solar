@@ -16,6 +16,8 @@ public with sharing class SolarQuoteService {
         public String phone;
         public Boolean privacyAccepted;
         public Boolean marketingAccepted;
+        /** Momento en que el cliente aceptó las comunicaciones comerciales (prueba del consentimiento). */
+        public Datetime marketingAcceptedAt;
     }
 
     public static Id requestQuote(Id simulationId, QuoteRequest req) {
@@ -52,6 +54,12 @@ public with sharing class SolarQuoteService {
                 );
                 setRegion(contact, 'Mailing', sim.Provincia__c);
                 insertRecord(contact, dml);
+            }
+            if (req.marketingAccepted == true) {
+                // Prueba del consentimiento comercial: queda en el contacto con su fecha y hora
+                contact.Description = 'Consentimiento comercial aceptado el ' +
+                    req.marketingAcceptedAt.format('dd/MM/yyyy HH:mm') + ' (Calculadora Solar)';
+                Database.update(contact, AccessLevel.USER_MODE);
             }
 
             Opportunity opp = new Opportunity(
