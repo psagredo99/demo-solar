@@ -29,9 +29,14 @@ le interesa, pide presupuesto, que se registra como oportunidad en Salesforce. D
 ## Desarrollo y gestor de issues
 
 - **Rama base** para el diff: `origin/main`.
-- **Gestor**: `ninguno` por ahora (se pasará a un repositorio público de GitHub). Los casos se identifican por su id
-  del plan de pruebas (`CP-xxx`).
-- La evidencia se queda en `.sf-ui/resultados/evidencias/<id>/`.
+- **Gestor**: `github`. Repositorio: el de `origin` (`gh repo view --json nameWithOwner -q .nameWithOwner`). Las HU
+  son issues con la label `ayentic` titulados `DR-xxxx · [Tipo] título`; los criterios, en su cuerpo o en la nota
+  `memoria/03 Tareas/` del ticket. Los casos del plan de pruebas se identifican por su id (`CP-xxx`).
+- **Etiqueta de probado**: `probado-dev`.
+- **La evidencia de un ticket va a su PR**: el workflow `ayentic-validate` copia `evidencia.md` y sus PNG a
+  `evidencias/<DR>/` en la rama de la PR y publica `evidencia.md` como comentario, con las imágenes enlazadas a
+  `https://github.com/<repo>/blob/<rama>/evidencias/<DR>/<captura>.png?raw=true`. La PR la aprueba siempre una
+  persona. La evidencia de `/run-test-plan` se queda en `.sf-ui/resultados/evidencias/PLAN-<fecha>/`.
 
 ## Dominio
 

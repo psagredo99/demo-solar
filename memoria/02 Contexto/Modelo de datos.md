@@ -31,7 +31,7 @@ actualizado: 2026-12-21
 | `SolarConfig` | Lee `Calculadora_Solar_Config__mdt` (`SolarConfig.get()`) |
 | `SolarException` | Errores con mensaje para el usuario |
 | `SolarCalculatorTest` | Tests de toda la calculadora (callouts con `ServiceMock`) |
-| `BateriaVirtualResumenController` / `bateriaVirtualResumen` | Otro componente de la org (batería virtual), fuera de esta demo |
+| (fuera del repo) | La batería virtual (`bateriaVirtualResumen`) es de otra demo de la org: no se versiona ni se toca |
 
 ## Permisos
 - `Calculadora_Solar`: usar la calculadora, leer y crear simulaciones, crear cuentas, contactos y oportunidades.

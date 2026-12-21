@@ -2,9 +2,8 @@ name: Ayentic · deploy DEV
 run-name: "Deploy DEV · ${{ github.event.pull_request.title }}"
 
 # Despliega en demo-dev SOLO cuando se mergea a main una PR que toca force-app/**.
-# El merge de la PR es la aprobación humana. demo-dev es una scratch org: no puede crear
-# scratch orgs de validación, así que el propio despliegue (atómico, con tests si hay Apex)
-# es la validación.
+# El merge de la PR es la aprobación humana. Se despliega solo lo que cambió la PR (ayentic-deploy-pr.sh) y
+# después se ejecutan los tests afectados, informativos.
 on:
   pull_request:
     types: [closed]
@@ -66,7 +65,9 @@ jobs:
           TESTS=""
           for f in $APEX_PROD; do
             CLS=$(basename "$f" .cls)
-            [ -f "force-app/main/default/classes/${CLS}Test.cls" ] && TESTS="$TESTS ${CLS}Test"
+            if [ -f "force-app/main/default/classes/${CLS}Test.cls" ]; then TESTS="$TESTS ${CLS}Test"
+            # El Apex de la calculadora se prueba entero en SolarCalculatorTest
+            elif [[ "$CLS" == Solar* ]]; then TESTS="$TESTS SolarCalculatorTest"; fi
           done
           for f in $TRIGGERS; do
             TRG=$(basename "$f" .trigger)
@@ -92,8 +93,8 @@ jobs:
         run: |
           # La org de demo no es un sandbox y es compartida: con tests, el deploy exige 75 % por clase o corre los
           # tests de todas las demos. Se despliega sin tests y los tests afectados se ejecutan después (informativos).
-          sf project deploy start --target-org demo-dev --source-dir force-app \
-            --test-level NoTestRun --ignore-conflicts --wait 30
+          # Solo lo que trajo la PR mergeada (no todo force-app): lo que no esté en main no se pisa en la org
+          AYENTIC_RANGO="HEAD~1 HEAD" bash .github/scripts/ayentic-deploy-pr.sh
           if [ "$TEST_LEVEL" = "RunSpecifiedTests" ]; then
             if sf apex run test --target-org demo-dev --class-names "$TEST_CLASSES" --result-format human --wait 15; then
               echo "TEST_LEVEL=tests OK" >> "$GITHUB_ENV"

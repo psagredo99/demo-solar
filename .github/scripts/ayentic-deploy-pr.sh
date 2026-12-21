@@ -4,9 +4,12 @@
 # desplegar) y con 1 si falla, imprimiendo los errores de Salesforce.
 # --ignore-conflicts: demo-dev es compartida y la verdad es la rama de la PR (el source tracking de otros
 # despliegues no debe bloquear la validación).
+# AYENTIC_RANGO cambia qué se compara: ayentic-deploy, tras el merge, usa "HEAD~1 HEAD" (lo que trajo la PR).
 set -uo pipefail
 git fetch -q origin main 2>/dev/null || true
-mapfile -t FICHEROS < <(git diff --name-only --diff-filter=ACMR origin/main...HEAD -- force-app)
+RANGO=${AYENTIC_RANGO:-origin/main...HEAD}
+# shellcheck disable=SC2086
+mapfile -t FICHEROS < <(git diff --name-only --diff-filter=ACMR $RANGO -- force-app)
 if [ "${#FICHEROS[@]}" -eq 0 ]; then
   echo "Sin cambios en force-app: nada que desplegar."
   exit 0

@@ -53,7 +53,9 @@ Un agente para todo el lote, con una sesión por rol (`sesion.js`, etiqueta `P<A
   - Al abrir sesión, el **alias de admin es el username** del admin, no el alias (el login JWT lo borra).
   - Lee antes `.sf-ui/lightning.local.js` (trampas ya conocidas de esta app) y añade las nuevas.
   - Capturas `cpNNN-<qué-muestra>.png` en `<run>`, con marcas sobre lo que demuestra el esperado.
-  - Datos con el prefijo de `proyecto.md`; al terminar, bórralos con el admin.
+  - Datos con el prefijo de `proyecto.md`; al terminar, bórralos con el admin **salvo los de un caso KO**: esos se
+    quedan (el triage del ticket los busca en la org y «Autorrellenar» parte de la última simulación). Lista sus
+    Ids en el informe.
   - Además del informe, escribe `<run>/resultados.json`:
     `[{ "id": "CP-003", "estado": "OK|KO|Bloqueado|No aplica|Pendiente", "obtenido": "una o dos frases con lo
     que se vio", "ejecutor": "Claude · sf-ui-skills (<rol>)", "incidencia": "si KO, el defecto en una línea",
@@ -76,5 +78,6 @@ Un agente para todo el lote, con una sesión por rol (`sesion.js`, etiqueta `P<A
    En CI (`CI=true`) no se abre.
 6. Al usuario, en una tabla: caso → resultado → captura principal; los KO con el defecto y el fix que propone el
    agente (sin aplicarlo); los MANUAL con lo que hay que mirar; y las rutas completas del Excel ejecutado y del
-   Word. Si hay un KO, ofrece registrarlo como incidencia (issue con la label del pipeline si el proyecto la
-   tiene) para que lo arregle el pipeline de agentes.
+   Word. Si hay un KO, ofrece registrarlo como **incidencia en la pestaña *Tickets*** de la org (`/lightning/n/Tickets`,
+   tipo Incidencia, «Autorrellenar» o el texto del KO: título, pasos del caso, resultado esperado y la simulación
+   afectada). El ticket abre el issue y lanza el pipeline de agentes. No abras el issue directamente en GitHub.

@@ -151,7 +151,7 @@ jobs:
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          show_full_output: true
+          show_full_output: false
           claude_args: '--model ${{ env.MODEL_TRIAGE }} --max-turns 150 --plugin-dir /tmp/sf-ui-skills/plugin --allowedTools "Bash,Read,Write,Edit,Glob,Grep,Agent,Task,Skill"'
           prompt: |
             Modo CI, sin ninguna persona: nunca preguntes ni esperes una confirmación (no hay AskUserQuestion). En cada

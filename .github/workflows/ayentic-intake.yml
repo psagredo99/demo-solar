@@ -94,7 +94,7 @@ jobs:
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          show_full_output: true
+          show_full_output: false
           claude_args: '--model ${{ env.MODEL_TRIAGE }} --max-turns 40 --allowedTools "Bash,Read,Write,Edit,Glob,Grep"'
           prompt: |
             Paso 0 del pipeline Ayentic en CI (sin persona al teclado): el TRIAGE. Haz SOLO el papel de
@@ -340,7 +340,7 @@ jobs:
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          show_full_output: true
+          show_full_output: false
           claude_args: '--model ${{ needs.triage.outputs.model }} --max-turns 80 --allowedTools "Bash,Read,Write,Edit,Glob,Grep,Agent,Task"'
           prompt: |
             Modo CI: lee la sección "Pipeline Ayentic" de CLAUDE.md y síguela al pie de la letra.
