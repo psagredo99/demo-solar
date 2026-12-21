@@ -75,6 +75,8 @@ reutiliza en la siguiente ejecución y caduca sola):
 
 1. **Excel ejecutado**: `node <skill>/plan.js volcar <plan.xlsx> <run>/resultados.json "<run>/<nombre del plan> -
    Ejecutado <AAAA-MM-DD>.xlsx"`. Nunca sobrescribas el original. Si `noEncontrados`, dilo.
+   Las capturas de cada caso (campo `capturas` o los `.png` citados en `observaciones`, en `<run>`) quedan
+   **incrustadas** en una pestaña «Evidencias», y la celda Observaciones del caso enlaza a ellas (y vuelta).
 2. **`<run>/evidencia.md`**, como en `<plugin>/skills/probar-tarea/SKILL.md` §4: cabecera (entorno, roles, fecha,
    commit `git rev-parse --short HEAD` o «código de la org»), y por caso: id y título, vía, ✅ ❌ ⚠️ 👤, una línea
    de lo obtenido y sus capturas. Mira dos o tres capturas para confirmar que dicen lo que el informe dice.
