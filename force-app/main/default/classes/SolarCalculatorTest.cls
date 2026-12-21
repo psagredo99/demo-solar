@@ -325,6 +325,65 @@ private class SolarCalculatorTest {
     }
 
     @IsTest
+    static void marketingConsentWithoutDateUsesServerTime() {
+        mock(1666.9);
+        SolarCalculatorService.CalculationResult r = calc(input(40, 4000));
+        // quoteJson acepta comunicaciones comerciales y no envía marketingAcceptedAt (caso del DR-0001).
+        Test.startTest();
+        Id oppId = SolarCalculatorController.requestQuote(r.simulationId, quoteJson('consent@example.com'));
+        Test.stopTest();
+
+        Simulacion_Solar__c sim = [SELECT Estado__c, Oportunidad__c, Contacto__c FROM Simulacion_Solar__c];
+        Assert.areEqual(SolarCalculatorService.STATUS_QUOTE, sim.Estado__c, 'La simulación debe quedar en estado de presupuesto solicitado');
+        Assert.areEqual(oppId, sim.Oportunidad__c, 'La simulación debe tener la oportunidad informada');
+        Contact con = [SELECT Description FROM Contact WHERE Id = :sim.Contacto__c];
+        Assert.isNotNull(con.Description, 'Sin fecha del cliente, el contacto debe guardar igualmente el consentimiento con la hora del servidor');
+        Assert.isTrue(
+            con.Description.startsWith('Consentimiento comercial aceptado el'),
+            'El texto del consentimiento debe empezar por el prefijo esperado: ' + con.Description
+        );
+        Assert.isTrue(con.Description.contains('(Calculadora Solar)'), 'El texto debe indicar el origen: ' + con.Description);
+    }
+
+    @IsTest
+    static void marketingConsentKeepsProvidedDate() {
+        mock(1666.9);
+        SolarCalculatorService.CalculationResult r = calc(input(40, 4000));
+        SolarQuoteService.QuoteRequest q = (SolarQuoteService.QuoteRequest) JSON.deserialize(
+            quoteJson('date@example.com'),
+            SolarQuoteService.QuoteRequest.class
+        );
+        q.marketingAcceptedAt = Datetime.newInstance(2020, 3, 5, 10, 30, 0);
+        Test.startTest();
+        SolarQuoteService.requestQuote(r.simulationId, q);
+        Test.stopTest();
+
+        Contact con = [SELECT Description FROM Contact];
+        Assert.areEqual(
+            'Consentimiento comercial aceptado el ' + q.marketingAcceptedAt.format('dd/MM/yyyy HH:mm') + ' (Calculadora Solar)',
+            con.Description,
+            'Si el cliente envía la fecha del consentimiento, debe respetarse'
+        );
+    }
+
+    @IsTest
+    static void noMarketingConsentLeavesContactWithoutConsentText() {
+        mock(1666.9);
+        SolarCalculatorService.CalculationResult r = calc(input(40, 4000));
+        SolarQuoteService.QuoteRequest q = (SolarQuoteService.QuoteRequest) JSON.deserialize(
+            quoteJson('noconsent@example.com'),
+            SolarQuoteService.QuoteRequest.class
+        );
+        q.marketingAccepted = false;
+        Test.startTest();
+        Id oppId = SolarQuoteService.requestQuote(r.simulationId, q);
+        Test.stopTest();
+
+        Assert.isNotNull(oppId, 'La oportunidad se crea aunque no haya consentimiento comercial');
+        Assert.isNull([SELECT Description FROM Contact].Description, 'Sin consentimiento no se debe escribir texto de consentimiento');
+    }
+
+    @IsTest
     static void secondQuoteReusesAccountAndContact() {
         mock(1666.9);
         Id sim1 = calc(input(40, 4000)).simulationId;
