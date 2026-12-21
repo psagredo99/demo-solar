@@ -40,6 +40,15 @@
 // Síntoma: captura falla con «la marca 1 está tapada por otro elemento». Causa: el input checkbox queda bajo su
 // etiqueta. Qué hacer: marcar `modal.getByText('<etiqueta>', { exact: true })` y comprobar el estado con expect(checkbox).toBeChecked().
 
+// ── Marca de captura en el paso de orientación ──
+// Síntoma: captura falla con «la marca N está tapada» al marcar el deslizador o getByText('Sur', exact). Causa: el
+// slider y su etiqueta se solapan. Qué hacer: marcar la tarjeta de inclinación y `calc.getByText("Sur (0º)")`
+// (Tu selección). El paso ya viene por defecto en 30º / Sur (0º).
+
+// ── Consentimiento comercial: no hay campo CS_ ──
+// Síntoma: CS_Consentimiento_Comercial__c no existe. Causa: el consentimiento va en Opportunity.Description
+// («Acepta comunicaciones comerciales: Sí/No») y en Contact.Description. Qué hacer: comprobar esos textos por API.
+
 module.exports = {
   calc: (page) => page.getByRole("region", { name: "Calculadora solar" }),
 
