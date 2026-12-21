@@ -36,6 +36,10 @@
 // Síntoma: tras pulsar «Nueva simulación» no aparece el paso 1 y la página parece bloqueada (no hay main ni
 // region). Causa: modal «¿Quieres empezar una nueva simulación?». Qué hacer: pulsar «Aceptar» en el diálogo.
 
+// ── Marca de captura sobre una casilla del modal ──
+// Síntoma: captura falla con «la marca 1 está tapada por otro elemento». Causa: el input checkbox queda bajo su
+// etiqueta. Qué hacer: marcar `modal.getByText('<etiqueta>', { exact: true })` y comprobar el estado con expect(checkbox).toBeChecked().
+
 module.exports = {
   calc: (page) => page.getByRole("region", { name: "Calculadora solar" }),
 

@@ -78,7 +78,7 @@ reutiliza en la siguiente ejecución y caduca sola):
 arma un `Monitor` (`timeout_ms: 1800000`, descripción `progreso /run-test-plan`) que emita cada línea nueva:
 
 ```bash
-f="<run>/progreso.log"; n=0; while :; do if [ -f "$f" ]; then m=$(wc -l <"$f"); [ "$m" -gt "$n" ] && { sed -n "$((n+1)),${m}p" "$f"; n=$m; }; grep -q '^🏁' "$f" && exit 0; fi; sleep 1; done
+f="<run>/progreso.log"; n=0; while :; do if [ -f "$f" ]; then m=$(wc -l <"$f"); if [ "$m" -gt "$n" ]; then c=$(sed -n "$((n+1)),${m}p" "$f"); echo "$c"; n=$m; echo "$c" | grep -q "^🏁" && exit 0; fi; fi; sleep 1; done
 ```
 
 Tu salida durante la ejecución es solo este seguimiento, sin más texto:
