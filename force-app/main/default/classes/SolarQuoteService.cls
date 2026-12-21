@@ -56,9 +56,11 @@ public with sharing class SolarQuoteService {
                 insertRecord(contact, dml);
             }
             if (req.marketingAccepted == true) {
-                // Prueba del consentimiento comercial: queda en el contacto con su fecha y hora
+                // Prueba del consentimiento comercial: queda en el contacto con su fecha y hora.
+                // Si el cliente no envía el instante, lo fija el servidor.
+                Datetime consentAt = req.marketingAcceptedAt != null ? req.marketingAcceptedAt : Datetime.now();
                 contact.Description = 'Consentimiento comercial aceptado el ' +
-                    req.marketingAcceptedAt.format('dd/MM/yyyy HH:mm') + ' (Calculadora Solar)';
+                    consentAt.format('dd/MM/yyyy HH:mm') + ' (Calculadora Solar)';
                 Database.update(contact, AccessLevel.USER_MODE);
             }
 
