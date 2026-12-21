@@ -22,11 +22,15 @@ El navegador lo maneja un agente; tú no lees capturas salvo para comprobar la e
 Rutas: `<skill>` = esta carpeta; `<plugin>` = la ruta del plugin sf-ui-skills de `proyecto.md`; `<run>` =
 `.sf-ui/resultados/evidencias/PLAN-<AAAAMMDD-HHMM>/`.
 
-**Salida estandarizada.** Al usuario solo le llegan tres cosas: la cabecera y el seguimiento de §3 y el panel
-final de §4.6. La preparación, el reparto y el cierre van sin comentarios. La única excepción es un error que
+**Salida estandarizada.** Al usuario solo le llegan tres cosas: las líneas de preparación de §1, el seguimiento
+de §3 y el panel final de §4.6. La preparación, el reparto y el cierre van sin comentarios. La única excepción es un error que
 impida seguir: una línea `⛔ <qué falla> · <qué hacer>` y paras.
 
 ## 1. Preparación (sin preguntar si todo está)
+
+Lo **primero**, antes de cualquier comando: `🧪 /run-test-plan · preparando · <alias org> · PLAN-<AAAAMMDD-HHMM>`.
+Después, una línea al cerrar cada paso: `✅ sesión <rol>` (o `✅ sesión <rol> reutilizada`) · `✅ <n> casos del
+plan` · `✅ plan de ejecución`. Sin más texto.
 
 **Sesión primero.** Lo primero de todo, antes de leer nada, abre en segundo plano la sesión de cada rol con la
 etiqueta fija `demo-<rol>` (`sesion.js abrir <username admin> <username> demo-<rol> --client-id … --clave …`, con
@@ -40,7 +44,10 @@ etiqueta fija `demo-<rol>` (`sesion.js abrir <username admin> <username> demo-<r
 
 ## 2. Plan de ejecución
 
-Escribe `<run>/plan.md`, una fila por caso:
+**Batería de la demo** (sin argumentos o `demo`) **con `.sf-ui/plan-demo.md`**: cópialo tal cual a `<run>/plan.md`
+(`cp`) y no redactes nada. Si los casos del plan no coinciden con los de esa batería, redáctalo como sigue.
+
+En los demás casos, escribe `<run>/plan.md`, una fila por caso:
 
 - **Vía**: UI (lo que el usuario ve y hace), API (lo que se comprueba en registros: la oportunidad creada, sus
   campos) o MANUAL (lo que `proyecto.md` declara MANUAL: tablet, catalán, cortes de conexión, REST, anti-bots…).
