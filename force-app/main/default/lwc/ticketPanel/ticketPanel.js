@@ -50,7 +50,7 @@ export default class TicketPanel extends LightningElement {
     titleError = false;
     description = '';
     ticketType = 'Incidencia';
-    affectedObject = 'Account';
+    affectedObject = 'Simulacion_Solar__c';
     pendingRecordId = null;
     pendingLabel = '';
     @track affectedRecords = [];
