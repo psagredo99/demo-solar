@@ -22,15 +22,20 @@ El navegador lo maneja un agente; tú no lees capturas salvo para comprobar la e
 Rutas: `<skill>` = esta carpeta; `<plugin>` = la ruta del plugin sf-ui-skills de `proyecto.md`; `<run>` =
 `.sf-ui/resultados/evidencias/PLAN-<AAAAMMDD-HHMM>/`.
 
-**Salida estandarizada.** Al usuario solo le llegan dos mensajes tuyos: la línea de inicio de §1 y el panel final
-de §4.6. El progreso caso a caso lo pinta la **línea de estado** de Claude Code (lee `progreso.log` a través de
-`~/.claude/state/run-test-plan.txt`). Preparación, ejecución y cierre van sin comentarios. La única excepción es
-un error que impida seguir: una línea `⛔ <qué falla> · <qué hacer>` y paras.
+**Salida estandarizada.** Al usuario solo le llegan tres cosas: la cabecera de §1, el seguimiento de §3 y el
+panel final de §4.6. La preparación, el reparto y el cierre van sin comentarios. La única excepción es un error que
+impida seguir: una línea `⛔ <qué falla> · <qué hacer>` y paras.
 
 ## 1. Preparación (sin preguntar si todo está)
 
-Lo **primero**, antes de cualquier comando, y nada más hasta el panel final:
-`🧪 /run-test-plan · <alias org> · PLAN-<AAAAMMDD-HHMM> · progreso en la línea de estado`.
+Primero, antes de cualquier comando, una línea: `🧪 /run-test-plan · preparando…`. En cuanto tengas los casos
+(paso 3), la **cabecera**, y nada más hasta que arranque el seguimiento:
+
+```
+🧪 /run-test-plan · <n> pruebas · <alias org> · PLAN-<AAAAMMDD-HHMM>
+   ⏳ CP-007 · <título>
+   ⏳ CP-003 · <título>
+```
 
 **Sesión primero.** Lo primero de todo, antes de leer nada, abre en segundo plano la sesión de cada rol con la
 etiqueta fija `demo-<rol>` (`sesion.js abrir <username admin> <username> demo-<rol> --client-id … --clave …`, con
@@ -41,9 +46,6 @@ etiqueta fija `demo-<rol>` (`sesion.js abrir <username admin> <username> demo-<r
 2. `node <skill>/plan.js` necesita `<skill>/node_modules`: si falta, `npm install --prefix <skill>`.
 3. Casos: `node <skill>/plan.js leer <plan.xlsx> [--casos …|--ciclo …|--prioridad …]`. Si `faltan` trae ids, dilo
    y sigue con los demás.
-4. **Línea de estado**: escribe `~/.claude/state/run-test-plan.txt` (crea la carpeta si falta). Primera línea: la
-   ruta absoluta de `<run>/progreso.log` en formato Windows (`C:\…`); después, una línea `CP-007|<título corto>`
-   por caso, en el orden de ejecución.
 
 ## 2. Plan de ejecución
 
@@ -88,9 +90,18 @@ reutiliza en la siguiente ejecución y caduca sola):
     al empezar un caso `▶ CP-007 · <título>`; al acabarlo `✅|❌|⚠️|👤 CP-007 · OK|KO|Bloqueado|Manual · <lo
     observado en una línea>`; y al terminar todo, `🏁 FIN`. Escríbelo en el momento, no al final.
 
-**Mientras corre.** Lanza el agente en primer plano y espera su resultado sin escribir nada: la línea de estado se
-refresca sola con `progreso.log`. Si el agente acaba sin `🏁 FIN` en el log, escribe `🏁 FIN` tú y pon una línea
-`⚠️ <qué pasó>` encima del panel final.
+**Seguimiento en vivo (tú, mientras corre el agente).** Lanza el agente en segundo plano y, antes de esperarlo,
+arma un `Monitor` (`timeout_ms: 1800000`, descripción `run-test-plan`; `<n>` = número de casos) que emita cada línea nueva:
+
+```bash
+N=<n>; f="<run>/progreso.log"; n=0; k=0; while :; do if [ -f "$f" ]; then m=$(wc -l <"$f"); if [ "$m" -gt "$n" ]; then c=$(sed -n "$((n+1)),${m}p" "$f"); n=$m; while IFS= read -r l; do case "$l" in "▶"*) k=$((k+1));; esac; case "$l" in "🏁"*) echo "🏁 fin de la ejecución"; exit 0;; *) echo "[$k/$N] $l";; esac; done <<<"$c"; fi; fi; sleep 1; done
+```
+
+El Monitor ya enseña cada línea al usuario, con contador (`[2/5] ✅ CP-003 · OK · …`). **No repitas ni
+comentes sus eventos**: si te despierta uno, termina el turno sin escribir nada. Tu único texto mientras corre (la cabecera ya está puesta):
+
+- Si pasan 3 minutos sin eventos, o el agente acaba sin `🏁`: `⚠️ sin progreso desde CP-0xx` y lo que sepas.
+- Al acabar, sigue con §4 sin escribir nada hasta el panel final.
 
 ## 4. Cerrar
 
@@ -104,7 +115,7 @@ refresca sola con `progreso.log`. Si el agente acaba sin `🏁 FIN` en el log, e
 3. **Informe en Word**: desde `<run>`, `pandoc evidencia.md -o "Informe de ejecución <AAAA-MM-DD>.docx"
    --resource-path=.` (pandoc: `pandoc` del PATH o la ruta de `proyecto.md`).
 4. En `<run>` solo quedan: las capturas enlazadas, `evidencia.md`, `resultados.json`, el Excel ejecutado y el Word.
-   Borra `plan.md`, `progreso.log`, `~/.claude/state/run-test-plan.txt` y lo demás. Restaura el alias del admin (`sf alias set <alias>=<username>`). La sesión
+   Borra `plan.md`, `progreso.log` y lo demás. Restaura el alias del admin (`sf alias set <alias>=<username>`). La sesión
    `demo-<rol>` se queda abierta.
 5. **Abre el Excel ejecutado** en la aplicación por defecto, sin esperar a que se cierre: en Windows
    `powershell -NoProfile -Command "Invoke-Item '<ruta del Excel>'"`; en macOS `open`; en Linux `xdg-open`.
