@@ -73,12 +73,26 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Salesforce CLI (caché)
+        if: steps.pr.outputs.seguir == 'true'
+        uses: actions/cache@v4
+        id: sfcli
+        with:
+          path: ~/sfcli
+          key: sfcli-2.158.7-${{ runner.os }}
+      - name: Chromium de Playwright (caché)
+        if: steps.pr.outputs.seguir == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-sf-ui-72f2fcc-${{ runner.os }}
+
       - name: Herramientas (Salesforce CLI, plugin sf-ui-skills, Chromium y pandoc)
         if: steps.pr.outputs.seguir == 'true'
         run: |
           # En paralelo: CLI de Salesforce || (plugin + Chromium + pandoc). Chromium y pandoc van seguidos: los dos usan
           # apt y a la vez se bloquean (dpkg lock). Cada rama deja su log y su código de salida.
-          ( npm install --global @salesforce/cli@2.158.7 --no-audit --no-fund > /tmp/i-sf.log 2>&1 ) & P1=$!
+          ( { [ "${{ steps.sfcli.outputs.cache-hit }}" = true ] || npm install --prefix ~/sfcli @salesforce/cli@2.158.7 --no-audit --no-fund; } > /tmp/i-sf.log 2>&1 ) & P1=$!
           (
             # Plugin del compañero, fijado a una versión probada
             git clone -q https://github.com/drodrigoperez00/sf-ui-skills.git /tmp/sf-ui-skills &&
@@ -91,6 +105,7 @@ jobs:
             wait "${p%%:*}" || { echo "::error::Falló la instalación (${p#*:})"; cat "/tmp/i-${p#*:}.log"; exit 1; }
           done
           # Scripts y configuración del pipeline, siempre de main (la rama de la PR puede ser anterior); no se commitean
+          echo "$HOME/sfcli/node_modules/.bin" >> "$GITHUB_PATH"
           git fetch -q origin main
           mkdir -p /tmp/ayentic .sf-ui
           for f in ayentic-deploy-pr.sh ayentic-publicar-evidencia.sh ayentic-reglas.sh; do
@@ -170,7 +185,9 @@ jobs:
                y no busques otros, salvo que un criterio necesite un caso que no cubren (como mucho una consulta por
                caso). No despliegues nada más (el paso 1 ya lo hizo). Carpeta de evidencia: .sf-ui/resultados/evidencias/${{ steps.ticket.outputs.dr }}/.
                Los criterios se prueban SIEMPRE en el navegador con el usuario modelo de proyecto.md (rol `comercial`).
-               Sigue también las trampas de .sf-ui/lightning.local.js.
+               Sigue también las trampas de .sf-ui/lightning.local.js y usa sus tramos `ui.recorrido` (inicio, dirección,
+               tejado, consumo, calcular, presupuesto, nueva simulación) para llegar a cada pantalla sin explorarla; no
+               leas las guías de referencia del plugin salvo que un tramo falle.
                La org de demo no es un sandbox: el workflow ya exportó SFUI_PERMITIR_ORG con su Org Id, que la guarda
                de sf-ui-skills acepta. Al abrir la sesión, el alias de admin es `${{ env.ADMIN_USER }}` (el username),
                no `demo-dev`: el usuario modelo es el mismo admin y su login JWT borra ese alias. Al cerrar las

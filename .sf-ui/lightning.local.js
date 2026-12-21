@@ -32,6 +32,10 @@
 // Síntoma: getByLabel('Nombre', { exact: true }) no encuentra nada. Causa: el asterisco de obligatorio.
 // Qué hacer: modal.getByRole('textbox', { name: 'Nombre', exact: true }).
 
+// ── «Nueva simulación» pide confirmación ──
+// Síntoma: tras pulsar «Nueva simulación» no aparece el paso 1 y la página parece bloqueada (no hay main ni
+// region). Causa: modal «¿Quieres empezar una nueva simulación?». Qué hacer: pulsar «Aceptar» en el diálogo.
+
 module.exports = {
   calc: (page) => page.getByRole("region", { name: "Calculadora solar" }),
 
@@ -46,5 +50,93 @@ module.exports = {
       await page.waitForTimeout(400);
     }
     return page.getByRole("region", { name: "Calculadora solar" }).locator(".area-box").innerText();
+  },
+
+  // ── Recorrido completo de la calculadora, ya conocido ──
+  // Para no explorar la pantalla en cada ejecución (plan de pruebas y validación de tickets). Cada tramo deja la
+  // pantalla lista para la captura del caso y devuelve lo observado; las capturas y los expect los hace quien llama.
+  //   await ui.recorrido.inicio(page)                       → pestaña abierta en el paso 1 (vacío)
+  //   await ui.recorrido.direccion(page, texto)             → { error } o { direccion } (tarjeta + Continuar)
+  //   await ui.recorrido.tejado(page)                       → «Superficie: N m²» (paso 2, Continuar habilitado)
+  //   await ui.recorrido.consumo(page, 4200)                → en el paso 4 con el consumo puesto (sin calcular)
+  //   await ui.recorrido.calcular(page)                     → pantalla de resultado
+  //   await ui.recorrido.presupuesto(page, datos)           → { ok, mensaje } con el modal relleno y enviado
+  //   await ui.recorrido.nuevaSimulacion(page)              → vuelta al paso 1, confirmando el diálogo
+  // datos = { nombre, apellidos, email, telefono, comerciales: true|false }
+  recorrido: {
+    async inicio(page) {
+      await page.goto("/lightning/n/Calculadora_Solar");
+      await page.getByRole("region", { name: "Calculadora solar" }).getByLabel("Dirección de tu vivienda")
+        .waitFor({ timeout: 60_000 });
+    },
+
+    async direccion(page, texto) {
+      const calc = page.getByRole("region", { name: "Calculadora solar" });
+      await calc.getByLabel("Dirección de tu vivienda").fill(texto);
+      await calc.getByRole("button", { name: "Buscar" }).click();
+      const alerta = calc.locator("p.msg_error[role=alert]");
+      const lista = calc.getByRole("list", { name: "Resultados de la búsqueda" });
+      await alerta.or(lista).first().waitFor({ timeout: 30_000 });
+      if (await alerta.isVisible()) return { error: await alerta.innerText() };
+      await lista.getByRole("button").first().click();
+      await calc.locator(".address-card").waitFor();
+      await page.waitForTimeout(3000); // teselas del mapa satélite
+      return { direccion: await calc.locator(".address-text").innerText() };
+    },
+
+    async tejado(page) {
+      const calc = page.getByRole("region", { name: "Calculadora solar" });
+      await calc.locator("button.nav-continue").click();
+      await calc.getByRole("heading", { name: "Marca tu tejado" }).waitFor();
+      await page.waitForTimeout(2000);
+      return module.exports.marcarTejado(page);
+    },
+
+    async consumo(page, kwh) {
+      const calc = page.getByRole("region", { name: "Calculadora solar" });
+      const seguir = calc.locator("button.nav-continue");
+      await seguir.click();
+      await calc.getByRole("heading", { name: "¿Cómo es tu tejado?" }).waitFor();
+      await seguir.click();
+      await calc.getByRole("heading", { name: "¿Cuánta energía consumes?" }).waitFor();
+      const campo = calc.getByLabel("Consumo anual (kWh)");
+      await campo.fill(String(kwh));
+      await campo.blur();
+      await page.waitForTimeout(300);
+    },
+
+    async calcular(page) {
+      const calc = page.getByRole("region", { name: "Calculadora solar" });
+      await calc.locator("button.nav-continue").click();
+      await calc.getByRole("heading", { name: "Tu instalación solar" }).waitFor({ timeout: 90_000 });
+    },
+
+    async presupuesto(page, { nombre, apellidos, email, telefono, comerciales = false }) {
+      const calc = page.getByRole("region", { name: "Calculadora solar" });
+      await calc.getByRole("button", { name: "Solicitar presupuesto" }).click();
+      const modal = page.getByRole("dialog", { name: "Solicitar presupuesto" });
+      await modal.waitFor();
+      const tb = (n) => modal.getByRole("textbox", { name: n, exact: true });
+      await tb("Nombre").fill(nombre);
+      await tb("Apellidos").fill(apellidos);
+      await tb("Email").fill(email);
+      await tb("Teléfono").fill(telefono);
+      await modal.getByText("Acepto la política de privacidad", { exact: true }).click();
+      if (comerciales) await modal.getByText("Acepto recibir comunicaciones comerciales", { exact: true }).click();
+      await modal.getByRole("button", { name: "Enviar solicitud" }).click();
+      const ok = calc.locator(".success");
+      const error = modal.locator("[role=alert], .msg_error, .slds-text-color_error").filter({ hasText: /\S/ });
+      await ok.or(error).first().waitFor({ timeout: 60_000 });
+      return (await ok.isVisible())
+        ? { ok: true, mensaje: await ok.innerText() }
+        : { ok: false, mensaje: await error.first().innerText() };
+    },
+
+    async nuevaSimulacion(page) {
+      const calc = page.getByRole("region", { name: "Calculadora solar" });
+      await calc.getByRole("button", { name: "Nueva simulación" }).click();
+      await page.getByRole("button", { name: "Aceptar" }).click(); // LightningConfirm, sin role=dialog
+      await calc.getByLabel("Dirección de tu vivienda").waitFor({ timeout: 30_000 });
+    }
   }
 };

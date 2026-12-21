@@ -14,6 +14,7 @@ Invocación, sin más prompt:
 | `/run-test-plan CP-003,CP-073` | Esos casos |
 | `/run-test-plan ciclo C04` · `/run-test-plan prioridad alta` | Filtro por ciclo o prioridad |
 | `/run-test-plan todo` | Todo el plan. Avisa antes de lanzar: son muchos casos y bastantes son MANUAL |
+| `/run-test-plan calentar` | No ejecuta casos: abre ya la sesión de navegador de cada rol (login JWT y primera carga de Lightning, unos 40 s) para que la ejecución de después arranque al instante. Se cierra sola tras 30 min sin uso |
 
 El plan es el que diga `proyecto.md` o el `.xlsx` que pasen. Tú eres el **padre**: preparas, repartes y cierras.
 El navegador lo maneja un agente; tú no lees capturas salvo para comprobar la evidencia final.
@@ -22,6 +23,10 @@ Rutas: `<skill>` = esta carpeta; `<plugin>` = la ruta del plugin sf-ui-skills de
 `.sf-ui/resultados/evidencias/PLAN-<AAAAMMDD-HHMM>/`.
 
 ## 1. Preparación (sin preguntar si todo está)
+
+**Sesión primero.** Lo primero de todo, antes de leer nada, abre en segundo plano la sesión de cada rol con la
+etiqueta fija `demo-<rol>` (`sesion.js abrir <username admin> <username> demo-<rol> --client-id … --clave …`, con
+`SFUI_PERMITIR_ORG`). Si ya estaba abierta (`calentar`), se reutiliza al momento. Con `calentar`, para aquí.
 
 1. Lee `.sf-ui/proyecto.md` entero y sigue `<plugin>/referencias/preparacion.md` §1–2, con la excepción de la
    guarda que declara `proyecto.md` (`SFUI_PERMITIR_ORG`): expórtala en cada comando que abra sesión.
@@ -44,14 +49,18 @@ Escribe `<run>/plan.md`, una fila por caso:
 
 ## 3. Ejecutar
 
-Un agente para todo el lote, con una sesión por rol (`sesion.js`, etiqueta `P<AAAAMMDD-HHMM>-<rol>`):
+Un agente para todo el lote, con la sesión ya abierta de cada rol (etiqueta `demo-<rol>`; no la cierra: se
+reutiliza en la siguiente ejecución y caduca sola):
 
 - `subagent_type: sf-ui-skills:ui-tester` si el plugin está cargado; si no, `general-purpose` con la instrucción de
   leer y seguir `<plugin>/agents/ui-tester.md` como si fuera su definición. `model: sonnet` salvo que pidan otro.
 - Brief, con rutas absolutas: raíz del plugin, raíz del proyecto, `proyecto.md`, `<run>/plan.md`, la carpeta de
   evidencia `<run>`, el username de cada rol, `SFUI_PERMITIR_ORG` y estas reglas:
   - Al abrir sesión, el **alias de admin es el username** del admin, no el alias (el login JWT lo borra).
-  - Lee antes `.sf-ui/lightning.local.js` (trampas ya conocidas de esta app) y añade las nuevas.
+  - Lee antes `.sf-ui/lightning.local.js` (trampas ya conocidas de esta app) y añade las nuevas. **Usa los tramos
+    de `ui.recorrido`** (inicio, dirección, tejado, consumo, calcular, presupuesto, nueva simulación) en vez de
+    explorar la pantalla: cada tramo deja la pantalla lista para la captura y devuelve lo observado. No leas las
+    guías de referencia del plugin salvo que un tramo falle. Agrupa varios casos en un mismo bloque de `sesion.js`.
   - Capturas `cpNNN-<qué-muestra>.png` en `<run>`, con marcas sobre lo que demuestra el esperado.
   - Datos con el prefijo de `proyecto.md`; al terminar, bórralos con el admin **salvo los de un caso KO**: esos se
     quedan (el triage del ticket los busca en la org y «Autorrellenar» parte de la última simulación). Lista sus
@@ -72,7 +81,8 @@ Un agente para todo el lote, con una sesión por rol (`sesion.js`, etiqueta `P<A
 3. **Informe en Word**: desde `<run>`, `pandoc evidencia.md -o "Informe de ejecución <AAAA-MM-DD>.docx"
    --resource-path=.` (pandoc: `pandoc` del PATH o la ruta de `proyecto.md`).
 4. En `<run>` solo quedan: las capturas enlazadas, `evidencia.md`, `resultados.json`, el Excel ejecutado y el Word.
-   Borra `plan.md` y lo demás. Restaura el alias del admin (`sf alias set <alias>=<username>`).
+   Borra `plan.md` y lo demás. Restaura el alias del admin (`sf alias set <alias>=<username>`). La sesión
+   `demo-<rol>` se queda abierta.
 5. **Abre el Excel ejecutado** en la aplicación por defecto, sin esperar a que se cierre: en Windows
    `powershell -NoProfile -Command "Invoke-Item '<ruta del Excel>'"`; en macOS `open`; en Linux `xdg-open`.
    En CI (`CI=true`) no se abre.

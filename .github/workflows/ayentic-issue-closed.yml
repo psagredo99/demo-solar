@@ -21,8 +21,16 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Salesforce CLI (caché)
+        uses: actions/cache@v4
+        id: sfcli
+        with:
+          path: ~/sfcli
+          key: sfcli-2.158.7-${{ runner.os }}
       - name: Install Salesforce CLI
-        run: npm install --global @salesforce/cli@2.158.7 --no-audit --no-fund
+        run: |
+          [ "${{ steps.sfcli.outputs.cache-hit }}" = true ] || npm install --prefix ~/sfcli @salesforce/cli@2.158.7 --no-audit --no-fund
+          echo "$HOME/sfcli/node_modules/.bin" >> "$GITHUB_PATH"
 
       - name: Authenticate to Salesforce (demo-dev)
         env:
