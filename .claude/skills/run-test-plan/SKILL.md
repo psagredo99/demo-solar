@@ -70,6 +70,24 @@ reutiliza en la siguiente ejecución y caduca sola):
     que se vio", "ejecutor": "Claude · sf-ui-skills (<rol>)", "incidencia": "si KO, el defecto en una línea",
     "observaciones": "capturas: cp003-….png; diferencias con el plan" }]`.
     MANUAL = `Pendiente` con lo que hay que comprobar a mano en observaciones; NO CONCLUYENTE = `Bloqueado`.
+  - **Progreso**: escribe en `<run>/progreso.log` una línea por evento, solo añadiendo y en este formato exacto:
+    al empezar un caso `▶ CP-007 · <título>`; al acabarlo `✅|❌|⚠️|👤 CP-007 · OK|KO|Bloqueado|Manual · <lo
+    observado en una línea>`; y al terminar todo, `🏁 FIN`. Escríbelo en el momento, no al final.
+
+**Seguimiento en vivo (tú, mientras corre el agente).** Lanza el agente en segundo plano y, antes de esperarlo,
+arma un `Monitor` (`timeout_ms: 1800000`, descripción `progreso /run-test-plan`) que emita cada línea nueva:
+
+```bash
+f="<run>/progreso.log"; n=0; while :; do if [ -f "$f" ]; then m=$(wc -l <"$f"); [ "$m" -gt "$n" ] && { sed -n "$((n+1)),${m}p" "$f"; n=$m; }; grep -q '^🏁' "$f" && exit 0; fi; sleep 1; done
+```
+
+Tu salida durante la ejecución es solo este seguimiento, sin más texto:
+
+- Al lanzar, la cabecera y la lista de casos pendientes:
+  `🧪 /run-test-plan · <n> casos · <alias org> · PLAN-<AAAAMMDD-HHMM>` y debajo `⏳ CP-007 · <título>` por caso.
+- Por cada evento, una línea con contador: `[2/5] ▶ CP-003 · Dirección válida` · `[2/5] ✅ CP-003 · OK · <lo observado>`.
+- Si pasan 3 minutos sin eventos, o el agente acaba sin `🏁`: `⚠️ sin progreso desde CP-0xx` y lo que sepas.
+- Al acabar: `Resultado: ✅ <n> · ❌ <n> · ⚠️ <n> · 👤 <n> · <mm:ss>`, y sigue con §4.
 
 ## 4. Cerrar
 
@@ -83,7 +101,7 @@ reutiliza en la siguiente ejecución y caduca sola):
 3. **Informe en Word**: desde `<run>`, `pandoc evidencia.md -o "Informe de ejecución <AAAA-MM-DD>.docx"
    --resource-path=.` (pandoc: `pandoc` del PATH o la ruta de `proyecto.md`).
 4. En `<run>` solo quedan: las capturas enlazadas, `evidencia.md`, `resultados.json`, el Excel ejecutado y el Word.
-   Borra `plan.md` y lo demás. Restaura el alias del admin (`sf alias set <alias>=<username>`). La sesión
+   Borra `plan.md`, `progreso.log` y lo demás. Restaura el alias del admin (`sf alias set <alias>=<username>`). La sesión
    `demo-<rol>` se queda abierta.
 5. **Abre el Excel ejecutado** en la aplicación por defecto, sin esperar a que se cierre: en Windows
    `powershell -NoProfile -Command "Invoke-Item '<ruta del Excel>'"`; en macOS `open`; en Linux `xdg-open`.
