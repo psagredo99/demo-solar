@@ -1,0 +1,123 @@
+<template>
+    <template lwc:if={isAnswerProposed}>
+        <section class={panelClass} aria-label="Respuesta propuesta">
+            <div class="c-alert c-alert_amber">
+                <svg class="c-alert__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B45309" stroke-width="2" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <path d="M12 8v5M12 16h.01"></path>
+                </svg>
+                <div>
+                    <p class="c-alert__title">Respuesta propuesta</p>
+                    <div class="c-answer">
+                        <template for:each={answerBlocks} for:item="b">
+                            <div key={b.key} class={b.css}>
+                                <template lwc:if={b.items}>
+                                    <ul>
+                                        <template for:each={b.items} for:item="it">
+                                            <li key={it.key}>{it.text}</li>
+                                        </template>
+                                    </ul>
+                                </template>
+                                <template lwc:else>{b.text}</template>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+
+            <template lwc:if={rejecting}>
+                <div class="c-field">
+                    <label class="c-label" for="motivo">
+                        ¿Por qué no resuelve tu caso?<span class="c-req" aria-hidden="true">*</span>
+                    </label>
+                    <textarea
+                        id="motivo"
+                        class="c-textarea"
+                        value={reason}
+                        maxlength="2000"
+                        required
+                        aria-invalid={reasonInvalid}
+                        aria-describedby="motivo-ayuda motivo-error"
+                        placeholder="Ej.: sigue saliendo el error al enviar la solicitud de presupuesto."
+                        oninput={handleReason}
+                    ></textarea>
+                    <template lwc:if={reasonError}>
+                        <p id="motivo-error" class="c-error">Cuéntanos qué sigue fallando.</p>
+                    </template>
+                    <p id="motivo-ayuda" class="c-help">
+                        El ticket vuelve a revisión y la IA lo reanaliza como incidencia confirmada, con tu motivo.
+                    </p>
+                </div>
+                <div class="c-actions">
+                    <button type="button" class="c-btn c-btn_destructive" onclick={handleReject} disabled={busy}>
+                        Enviar rechazo
+                    </button>
+                    <button type="button" class="c-btn c-btn_outline" onclick={cancelReject} disabled={busy}>
+                        Cancelar
+                    </button>
+                </div>
+            </template>
+            <template lwc:else>
+                <p class="c-help">La IA no ve necesario un cambio de código. ¿Resuelve tu caso?</p>
+                <div class="c-actions">
+                    <button type="button" class="c-btn c-btn_primary" onclick={handleAccept} disabled={busy}>
+                        La respuesta me sirve
+                    </button>
+                    <button type="button" class="c-btn c-btn_outline" onclick={startReject} disabled={busy}>
+                        No resuelve mi caso
+                    </button>
+                </div>
+            </template>
+            <template lwc:if={busy}>
+                <p class="c-help" role="status">Procesando…</p>
+            </template>
+        </section>
+    </template>
+
+    <template lwc:elseif={isResolved}>
+        <section class={panelClass} aria-label="Resolución">
+            <div class="c-alert">
+                <svg class="c-alert__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <path d="M8.5 12.5l2.5 2.5 4.5-5"></path>
+                </svg>
+                <div>
+                    <p class="c-alert__title">
+                        Ticket resuelto <span class="c-badge c-badge_done">{resolutionType}</span>
+                    </p>
+                    <template lwc:if={answer}>
+                        <div class="c-answer">
+                            <template for:each={answerBlocks} for:item="b">
+                                <div key={b.key} class={b.css}>
+                                    <template lwc:if={b.items}>
+                                        <ul>
+                                            <template for:each={b.items} for:item="it">
+                                                <li key={it.key}>{it.text}</li>
+                                            </template>
+                                        </ul>
+                                    </template>
+                                    <template lwc:else>{b.text}</template>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </section>
+    </template>
+
+    <template lwc:elseif={isPending}>
+        <section class={panelClass} aria-label="Estado del ticket">
+            <div class="c-alert c-alert_muted">
+                <svg class="c-alert__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#71717A" stroke-width="2" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <path d="M12 7v5l3 2"></path>
+                </svg>
+                <div>
+                    <p class="c-alert__title">{pendiente.titulo}</p>
+                    <p class="c-alert__text">{pendiente.texto}</p>
+                </div>
+            </div>
+        </section>
+    </template>
+</template>

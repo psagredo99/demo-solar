@@ -1,0 +1,396 @@
+<template>
+    <div class="c-page">
+        <header class="c-toolbar">
+            <nav class="c-crumbs" aria-label="Ruta de navegación">
+                <template lwc:if={marcaTexto}><span class="c-crumbs__brand">{marcaTexto}</span></template>
+                <template lwc:else><img class="c-logo" src={logoAyesa} alt={logoAlt} /></template>
+                <span class="c-crumbs__sep" aria-hidden="true">/</span>
+                <span class="c-crumbs__brand">Ayentic</span>
+                <span class="c-crumbs__sep" aria-hidden="true">/</span>
+                <span class="c-crumbs__current" aria-current="page">Tickets</span>
+            </nav>
+            <label class="c-search">
+                <svg class="c-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"></circle>
+                    <path d="M20 20l-3.5-3.5"></path>
+                </svg>
+                <span class="c-sr-only">Buscar tickets</span>
+                <input type="search" class="c-search__input" placeholder="Buscar tickets…" value={searchText} oninput={handleSearch} />
+            </label>
+            <button type="button" class="c-btn c-btn_primary" onclick={handleNew}>
+                <svg class="c-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14"></path>
+                </svg>
+                Nuevo ticket
+            </button>
+        </header>
+
+        <div class="c-title-row">
+            <div>
+                <h1 class="c-h1">Tickets</h1>
+                <p class="c-lead">La IA investiga cada ticket con la memoria, la org y el código: responde o construye.</p>
+            </div>
+            <div class="c-tabs" role="group" aria-label="Filtrar por estado">
+                <template for:each={filterTabs} for:item="f">
+                    <button key={f.value} type="button" class="c-tab" aria-pressed={f.pressed} data-value={f.value} onclick={handleFilterTab}>
+                        {f.label}
+                    </button>
+                </template>
+            </div>
+        </div>
+
+        <div class="c-split">
+            <!-- Mis tickets -->
+            <section class="c-card c-list" aria-labelledby="mis-tickets">
+                <div class="c-card__header c-list__header">
+                    <h2 id="mis-tickets" class="c-h3">Mis tickets <span class="c-muted">· {ticketCount}</span></h2>
+                    <div class="c-actions">
+                        <label class="c-sr-only" for="filtro-tipo">Tipo de ticket</label>
+                        <select id="filtro-tipo" class="c-select c-select_sm" onchange={handleFilterType}>
+                            <template for:each={filterTypeOptions} for:item="o">
+                                <option key={o.value} value={o.value} selected={o.selected}>{o.label}</option>
+                            </template>
+                        </select>
+                        <button type="button" class="c-btn c-btn_outline c-btn_icon" title="Actualizar" onclick={handleRefresh}>
+                            <svg class="c-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M21 12a9 9 0 11-2.64-6.36L21 8M21 3v5h-5"></path>
+                            </svg>
+                            <span class="c-sr-only">Actualizar</span>
+                        </button>
+                    </div>
+                </div>
+
+                <template lwc:if={hasTickets}>
+                    <table class="c-table">
+                        <thead>
+                            <tr>
+                                <th scope="col" class="c-col-id">Ticket</th>
+                                <th scope="col">Título</th>
+                                <th scope="col" class="c-col-status">Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template for:each={tickets} for:item="t">
+                                <tr key={t.Id} class={t.rowCss} data-id={t.Id} onclick={handleSelect}>
+                                    <td class="c-mono">{t.Name}</td>
+                                    <td>
+                                        <button type="button" class="c-row-title" aria-current={t.current}>{t.Summary__c}</button>
+                                        <span class="c-row-meta">
+                                            <span>{t.meta}</span>
+                                            <span aria-hidden="true">·</span>
+                                            <lightning-relative-date-time value={t.created}></lightning-relative-date-time>
+                                        </span>
+                                    </td>
+                                    <td><span class={t.badge}>{t.statusLabel}</span></td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                    <template lwc:if={hasMore}>
+                        <div class="c-more">
+                            <button type="button" class="c-btn c-btn_ghost c-btn_sm" onclick={handleShowAll}>{showMoreLabel}</button>
+                        </div>
+                    </template>
+                </template>
+                <template lwc:else>
+                    <div class="c-empty">
+                        <span class="c-empty__icon" aria-hidden="true">
+                            <svg class="c-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M22 12h-6l-2 3h-4l-2-3H2"></path>
+                                <path d="M5.45 5.11L2 12v6a2 2 0 002 2h16a2 2 0 002-2v-6l-3.45-6.89A2 2 0 0016.76 4H7.24a2 2 0 00-1.79 1.11z"></path>
+                            </svg>
+                        </span>
+                        <p class="c-h3">{emptyTitle}</p>
+                        <p class="c-help">{emptyText}</p>
+                        <template lwc:if={hasFilters}>
+                            <button type="button" class="c-btn c-btn_outline c-btn_sm c-empty__action" onclick={handleClearFilters}>
+                                Quitar filtros
+                            </button>
+                        </template>
+                    </div>
+                </template>
+            </section>
+
+            <!-- Detalle del ticket o nuevo ticket -->
+            <section class="c-card c-card_padded c-detail" aria-label={detailLabel}>
+                <template lwc:if={selected}>
+                    <div>
+                        <p class="c-mono c-small c-muted c-detail__eyebrow">{selected.eyebrow}</p>
+                        <h2 class="c-h2 c-detail__title">{selected.Summary__c}</h2>
+                    </div>
+                    <ol class="c-steps" aria-label="Camino del ticket">
+                        <template for:each={selected.camino.pasos} for:item="p">
+                            <li key={p.key} class={p.css} aria-current={p.current}>
+                                <span class="c-step__track" aria-hidden="true">
+                                    <span class="c-step__dot"></span>
+                                    <span class="c-step__line"></span>
+                                </span>
+                                <span>{p.label} <span class="c-sr-only">{p.sr}</span></span>
+                            </li>
+                        </template>
+                    </ol>
+                    <p class="c-help"><strong>{selected.camino.titulo}.</strong> {selected.camino.texto}</p>
+                    <dl class="c-facts">
+                        <div class="c-fact">
+                            <dt>Clasificación IA</dt>
+                            <dd><span class={selected.camino.clasificacion.badge}>{selected.camino.clasificacion.label}</span></dd>
+                        </div>
+                        <div class="c-fact">
+                            <dt>Reportado como</dt>
+                            <dd>{selected.tipo.largo}</dd>
+                        </div>
+                        <div class="c-fact">
+                            <dt>Estado</dt>
+                            <dd><span class={selected.badge}>{selected.statusLabel}</span></dd>
+                        </div>
+                        <div class="c-fact">
+                            <dt>Creado</dt>
+                            <dd><lightning-relative-date-time value={selected.created}></lightning-relative-date-time></dd>
+                        </div>
+                        <div class="c-fact">
+                            <dt>Issue</dt>
+                            <dd>
+                                <template lwc:if={selected.hasIssue}>
+                                    <a class="c-link" href={selected.GitHub_URL__c} target="_blank" rel="noopener noreferrer">
+                                        #{selected.GitHub_Issue_Number__c} en GitHub
+                                        <span class="c-sr-only">(se abre en una pestaña nueva)</span>
+                                    </a>
+                                </template>
+                                <template lwc:else>—</template>
+                            </dd>
+                        </div>
+                    </dl>
+
+                    <template for:each={selectedKeyed} for:item="s">
+                        <c-ticket-resolution key={s.Id} record-id={s.Id} embedded onticketchange={handleTicketChange}></c-ticket-resolution>
+                    </template>
+
+                    <template lwc:if={closing}>
+                        <div class="c-close">
+                            <h3 class="c-h3">Cerrar ticket</h3>
+                            <div class="c-field">
+                                <label class="c-label" for="tipo-resolucion">Tipo de resolución</label>
+                                <select id="tipo-resolucion" class="c-select" onchange={handleResolutionTypeChange}>
+                                    <template for:each={resolutionOptions} for:item="o">
+                                        <option key={o.value} value={o.value} selected={o.selected}>{o.label}</option>
+                                    </template>
+                                </select>
+                            </div>
+                            <div class="c-field">
+                                <label class="c-label" for="nota-resolucion">Nota (opcional)</label>
+                                <textarea
+                                    id="nota-resolucion"
+                                    class="c-textarea"
+                                    value={resolutionNote}
+                                    placeholder="¿Qué se hizo? P. ej.: se corrigió el valor del campo X en el registro Y."
+                                    oninput={handleResolutionNoteChange}
+                                ></textarea>
+                            </div>
+                            <div class="c-actions">
+                                <button type="button" class="c-btn c-btn_primary" onclick={confirmClose} disabled={closingBusy}>
+                                    Confirmar cierre
+                                </button>
+                                <button type="button" class="c-btn c-btn_outline" onclick={cancelClose} disabled={closingBusy}>
+                                    Cancelar
+                                </button>
+                            </div>
+                        </div>
+                    </template>
+                    <template lwc:else>
+                        <div class="c-actions">
+                            <template lwc:if={selected.canClose}>
+                                <button type="button" class="c-btn c-btn_outline" onclick={openClose}>Cerrar ticket</button>
+                            </template>
+                            <a class="c-btn c-btn_outline" href={selected.recordUrl}>Abrir la ficha</a>
+                        </div>
+                    </template>
+                </template>
+
+                <template lwc:else>
+                    <div class="c-form-head">
+                        <h2 class="c-h2">Nuevo ticket</h2>
+                        <button type="button" class="c-btn c-btn_outline c-btn_sm" onclick={handleAutofill} disabled={autofilling}
+                            title="Rellena el formulario con un caso de ejemplo y registros reales de la org">
+                            Autorrellenar
+                        </button>
+                    </div>
+                    <div>
+                        <p class="c-lead">
+                            Cada ticket abre un issue en GitHub y la IA lo analiza: responde la consulta o lo lleva por el
+                            pipeline de agentes hasta una PR.
+                        </p>
+                    </div>
+
+                    <div class="c-choices" role="group" aria-label="Tipo de ticket">
+                        <template for:each={typeChoices} for:item="t">
+                            <button key={t.value} type="button" class="c-choice" aria-pressed={t.pressed} data-value={t.value} onclick={handleTypeSelect}>
+                                <span class="c-choice__title">{t.title}</span>
+                                <span class="c-help">{t.desc}</span>
+                            </button>
+                        </template>
+                    </div>
+
+                    <div class="c-field">
+                        <label class="c-label" for="titulo">Título<span class="c-req" aria-hidden="true">*</span></label>
+                        <input
+                            id="titulo"
+                            data-id="title"
+                            name="title"
+                            class="c-input"
+                            value={title}
+                            maxlength="255"
+                            required
+                            aria-invalid={titleInvalid}
+                            aria-describedby="titulo-error"
+                            placeholder="Resume el ticket en una frase"
+                            oninput={handleChange}
+                        />
+                        <template lwc:if={titleError}>
+                            <p id="titulo-error" class="c-error">Escribe un título para el ticket.</p>
+                        </template>
+                    </div>
+                    <div class="c-field">
+                        <label class="c-label" for="descripcion">{descriptionLabel}</label>
+                        <textarea
+                            id="descripcion"
+                            name="description"
+                            class="c-textarea"
+                            value={description}
+                            placeholder="Detalla qué necesitas o qué falla"
+                            oninput={handleChange}
+                        ></textarea>
+                    </div>
+
+                    <template lwc:if={isIncident}>
+                        <fieldset class="c-fieldset">
+                            <legend class="c-label">Cómo reproducirlo</legend>
+                            <ol class="c-repro">
+                                <template for:each={stepRows} for:item="s">
+                                    <li key={s.key} class="c-repro__step">
+                                        <span class="c-repro__num" aria-hidden="true">{s.number}</span>
+                                        <input class="c-input" aria-label={s.label} data-key={s.key} value={s.value} placeholder="Describe el paso" oninput={handleStepChange} />
+                                        <button type="button" class="c-btn c-btn_ghost c-btn_icon" data-key={s.key} aria-label={s.removeLabel} onclick={removeStep}>
+                                            <svg class="c-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                                                <path d="M18 6L6 18M6 6l12 12"></path>
+                                            </svg>
+                                        </button>
+                                    </li>
+                                </template>
+                            </ol>
+                            <div>
+                                <button type="button" class="c-btn c-btn_ghost c-btn_sm" onclick={addStep}>
+                                    <svg class="c-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                                        <path d="M12 5v14M5 12h14"></path>
+                                    </svg>
+                                    Añadir paso
+                                </button>
+                            </div>
+                        </fieldset>
+                        <div class="c-field">
+                            <label class="c-label" for="esperado">Resultado esperado</label>
+                            <textarea
+                                id="esperado"
+                                name="expectedResult"
+                                class="c-textarea"
+                                value={expectedResult}
+                                placeholder="Qué debería ocurrir"
+                                oninput={handleChange}
+                            ></textarea>
+                        </div>
+
+                        <fieldset class="c-fieldset">
+                            <legend class="c-label">Registros afectados</legend>
+                            <div class="c-affected">
+                                <div class="c-field c-affected__object">
+                                    <label class="c-help" for="objeto">Objeto</label>
+                                    <select id="objeto" class="c-select" onchange={handleObjectChange}>
+                                        <template for:each={objectOptions} for:item="o">
+                                            <option key={o.value} value={o.value} selected={o.selected}>{o.label}</option>
+                                        </template>
+                                    </select>
+                                </div>
+                                <div class="c-field c-affected__record">
+                                    <span class="c-help" aria-hidden="true">Registro</span>
+                                    <div class="c-picker">
+                                        <lightning-record-picker
+                                            label="Registro afectado"
+                                            variant="label-hidden"
+                                            placeholder="Busca un registro…"
+                                            object-api-name={affectedObject}
+                                            onchange={handleRecordSelect}
+                                        ></lightning-record-picker>
+                                    </div>
+                                </div>
+                                <button type="button" class="c-btn c-btn_outline" onclick={handleAddAffected} disabled={canAddAffected}>
+                                    Añadir
+                                </button>
+                            </div>
+                            <template lwc:if={hasAffected}>
+                                <ul class="c-chips">
+                                    <template for:each={affectedRecords} for:item="r">
+                                        <li key={r.key} class="c-chip">
+                                            {r.display}
+                                            <button type="button" class="c-chip__remove" data-key={r.key} aria-label={r.removeLabel} onclick={handleRemoveAffected}>
+                                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+                                                    <path d="M18 6L6 18M6 6l12 12"></path>
+                                                </svg>
+                                            </button>
+                                        </li>
+                                    </template>
+                                </ul>
+                            </template>
+                        </fieldset>
+
+                        <div class="c-field">
+                            <span class="c-label">Adjunto</span>
+                            <div class="c-actions c-file-row">
+                                <label class="c-btn c-btn_outline c-btn_sm c-file">
+                                    <svg class="c-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"></path>
+                                    </svg>
+                                    Adjuntar archivo
+                                    <input type="file" class="c-sr-only" onchange={handleFile} />
+                                </label>
+                                <span class="c-help">Máximo 3 MB.</span>
+                            </div>
+                            <template lwc:if={fileName}>
+                                <ul class="c-chips">
+                                    <li class="c-chip">
+                                        {fileName}
+                                        <button type="button" class="c-chip__remove" aria-label="Quitar el adjunto" onclick={removeFile}>
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+                                                <path d="M18 6L6 18M6 6l12 12"></path>
+                                            </svg>
+                                        </button>
+                                    </li>
+                                </ul>
+                            </template>
+                        </div>
+                    </template>
+
+                    <template lwc:else>
+                        <div class="c-field">
+                            <label class="c-label" for="criterios">Criterios de aceptación</label>
+                            <textarea
+                                id="criterios"
+                                name="acceptanceCriteria"
+                                class="c-textarea"
+                                value={acceptanceCriteria}
+                                aria-describedby="criterios-ayuda"
+                                placeholder="Una línea por criterio"
+                                oninput={handleChange}
+                            ></textarea>
+                            <p id="criterios-ayuda" class="c-help">Cómo sabremos que está hecho.</p>
+                        </div>
+                    </template>
+
+                    <div class="c-form-footer">
+                        <button type="button" class="c-btn c-btn_primary" onclick={handleCreate} disabled={isSubmitting}>
+                            {createLabel}
+                        </button>
+                    </div>
+                </template>
+            </section>
+        </div>
+    </div>
+</template>

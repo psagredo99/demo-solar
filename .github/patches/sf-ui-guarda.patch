@@ -1,0 +1,17 @@
+diff --git a/plugin/scripts/sesion.js b/plugin/scripts/sesion.js
+index 9973378..44a0e8f 100644
+--- a/plugin/scripts/sesion.js
++++ b/plugin/scripts/sesion.js
+@@ -72,8 +72,12 @@ function sf(args) {
+ }
+ 
+ // La guarda: el alias de admin es un sandbox, y el usuario modelo entra en esa misma org.
++// Excepción explícita para orgs de demo que no son sandbox: SFUI_PERMITIR_ORG con sus Org Id
++// (15 o 18 caracteres, separados por comas).
+ function guarda(alias) {
+   const org = sf(["org", "display", "--target-org", alias]);
++  const permitidas = (process.env.SFUI_PERMITIR_ORG || "").split(",").map((s) => s.trim().slice(0, 15)).filter(Boolean);
++  if (permitidas.includes(String(org.id).slice(0, 15))) return org;
+   const { records } = sf([
+     "data", "query", "--target-org", alias, "--query", "SELECT IsSandbox FROM Organization"
+   ]);

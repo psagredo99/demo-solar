@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Auto_Escalate__c</fullName>
+    <defaultValue>true</defaultValue>
+    <description>autoEscalado de .github/ayentic.json. Desactivado: ningún bug ni mejora lanza el pipeline autónomo; todos van a modo asistido.</description>
+    <externalId>false</externalId>
+    <label>Auto-escalado a desarrollo</label>
+    <type>Checkbox</type>
+</CustomField>

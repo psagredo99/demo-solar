@@ -1,0 +1,37 @@
+<template>
+    <template lwc:if={record}>
+        <section class="c-card c-card_padded" aria-label="Ticket">
+            <div class="c-banner__top">
+                <div class="c-banner__titles">
+                    <p class="c-mono c-small c-muted c-banner__eyebrow">{name} · Reportado como {tipo.largo}</p>
+                    <h1 class="c-h2 c-banner__title">{summary}</h1>
+                </div>
+                <div class="c-actions c-banner__aside">
+                    <span class={camino.clasificacion.badge} title="Clasificación de la IA">{camino.clasificacion.label}</span>
+                    <span class={camino.estado.badge}>{camino.estado.label}</span>
+                    <template lwc:if={issueUrl}>
+                        <a class="c-btn c-btn_outline c-btn_sm" href={issueUrl} target="_blank" rel="noopener noreferrer">
+                            Issue #{issueNumber} en GitHub
+                            <svg class="c-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M15 3h6v6M10 14L21 3M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"></path>
+                            </svg>
+                            <span class="c-sr-only">(se abre en una pestaña nueva)</span>
+                        </a>
+                    </template>
+                </div>
+            </div>
+            <ol class="c-steps" aria-label={caminoLabel}>
+                <template for:each={camino.pasos} for:item="s">
+                    <li key={s.key} class={s.css} aria-current={s.current}>
+                        <span class="c-step__track" aria-hidden="true">
+                            <span class="c-step__dot"></span>
+                            <span class="c-step__line"></span>
+                        </span>
+                        <span>{s.label} <span class="c-sr-only">{s.sr}</span></span>
+                    </li>
+                </template>
+            </ol>
+            <p class="c-help"><strong>{camino.titulo}.</strong> {camino.texto}</p>
+        </section>
+    </template>
+</template>

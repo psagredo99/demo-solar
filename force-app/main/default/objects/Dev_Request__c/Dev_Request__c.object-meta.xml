@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <actionOverrides>
+        <actionName>View</actionName>
+        <comment>Ficha del ticket: camino del pipeline y respuesta propuesta</comment>
+        <content>Ticket_Record_Page</content>
+        <formFactor>Large</formFactor>
+        <skipRecordTypeSelect>false</skipRecordTypeSelect>
+        <type>Flexipage</type>
+    </actionOverrides>
+    <deploymentStatus>Deployed</deploymentStatus>
+    <description>Ticket creado desde el panel de Salesforce. Abre un issue de GitHub que procesa el pipeline de agentes Ayentic; los workflows devuelven aquí el estado.</description>
+    <enableActivities>false</enableActivities>
+    <enableReports>true</enableReports>
+    <enableSearch>true</enableSearch>
+    <label>Ticket</label>
+    <pluralLabel>Tickets</pluralLabel>
+    <nameField>
+        <displayFormat>DR-{0000}</displayFormat>
+        <label>Número de ticket</label>
+        <type>AutoNumber</type>
+    </nameField>
+    <sharingModel>ReadWrite</sharingModel>
+    <visibility>Public</visibility>
+</CustomObject>

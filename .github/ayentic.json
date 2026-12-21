@@ -1,0 +1,10 @@
+{
+  "umbralAsistido": 4,
+  "modeloDesarrollo": "claude-opus-5-5",
+  "modeloTriage": "claude-sonnet-5-5",
+  "autoEscalado": true,
+  "advisor": {
+    "activo": true,
+    "modelo": "claude-opus-5-5"
+  }
+}

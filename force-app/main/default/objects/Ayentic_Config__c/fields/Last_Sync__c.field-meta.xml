@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Last_Sync__c</fullName>
+    <description>Cuándo escribió el espejo el workflow ayentic-config-sync. Vacío: nunca se ha sincronizado.</description>
+    <externalId>false</externalId>
+    <label>Última sincronización</label>
+    <required>false</required>
+    <type>DateTime</type>
+</CustomField>

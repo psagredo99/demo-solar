@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Status__c</fullName>
+    <label>Estado</label>
+    <required>false</required>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>New</fullName>
+                <default>true</default>
+                <label>Recibido</label>
+            </value>
+            <value>
+                <fullName>In Progress</fullName>
+                <default>false</default>
+                <label>En revisión</label>
+            </value>
+            <value>
+                <fullName>Answer Proposed</fullName>
+                <default>false</default>
+                <label>Respuesta propuesta</label>
+            </value>
+            <value>
+                <fullName>PR Open</fullName>
+                <default>false</default>
+                <label>En desarrollo</label>
+            </value>
+            <value>
+                <fullName>Deployed (DEV)</fullName>
+                <default>false</default>
+                <label>En pruebas</label>
+            </value>
+            <value>
+                <fullName>Promoted (UAT)</fullName>
+                <default>false</default>
+                <label>Validando</label>
+            </value>
+            <value>
+                <fullName>Done</fullName>
+                <default>false</default>
+                <label>Resuelto</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

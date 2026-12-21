@@ -1,0 +1,670 @@
+/* Estilo Ayentic: daisyUI 5 con tema Ayesa (azul #0000D0, rosa #FF3184 solo como acento, Montserrat).
+   Variables de tema con los nombres de daisyUI (--color-*, --radius-*) y sus componentes (btn, badge soft,
+   tabs-box, table, alert, toggle, steps) portados a CSS plano: daisyui.css global usa clases genéricas
+   (.btn, .tab, .menu, .label) que también tocarían la cabecera de Salesforce.
+   Se importa con @import 'c/ayenticStyles'; la fuente la carga cargarFuente() de c/ayenticUi. */
+
+:host {
+    /* Tema daisyUI "ayesa" */
+    --color-base-100: #ffffff;
+    --color-base-200: #f2f2f8;
+    --color-base-300: #e5e6f0;
+    --color-base-content: #1f1d3d;
+    --color-primary: #0000d0;
+    --color-primary-content: #ffffff;
+    --color-secondary: #ff3184;
+    --color-secondary-content: #ffffff;
+    --color-neutral: #1f1d3d;
+    --color-success: #14532d;
+    --color-warning: #92600a;
+    --color-error: #b4123f;
+    --radius-box: 16px;
+    --radius-field: 10px;
+    --radius-selector: 999px;
+
+    /* Alias que usan los componentes */
+    --ay-background: var(--color-base-100);
+    --ay-muted: var(--color-base-200);
+    --ay-muted-soft: #f7f7ff;
+    --ay-border: var(--color-base-300);
+    --ay-border-soft: #eeeef6;
+    --ay-foreground: var(--color-base-content);
+    --ay-text: #34324f;
+    --ay-secondary-foreground: #5b5975;
+    --ay-muted-foreground: #5b5975;
+    --ay-primary: var(--color-primary);
+    --ay-primary-hover: #00008a;
+    --ay-primary-foreground: var(--color-primary-content);
+    --ay-primary-soft: #e8e8ff;
+    --ay-accent: var(--color-secondary);
+    --ay-destructive: var(--color-error);
+    --ay-destructive-hover: #8e0d31;
+    --ay-radius: var(--radius-box);
+    --ay-radius-sm: var(--radius-field);
+    --ay-shadow: 0 1px 3px rgba(31, 29, 61, 0.08);
+    --ay-ring: 0 0 0 3px rgba(0, 0, 208, 0.18);
+    --ay-font: Montserrat, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --ay-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    /* lightning-record-picker (único componente base de formulario): mismo aspecto que .c-input */
+    --slds-c-input-radius-border: var(--ay-radius-sm);
+    --slds-c-input-color-border: var(--ay-border);
+    --slds-c-input-color-border-focus: var(--ay-primary);
+    --slds-c-input-shadow: none;
+    --slds-c-input-shadow-focus: var(--ay-ring);
+    --slds-c-input-text-color: var(--ay-foreground);
+    --slds-c-input-color-background: var(--ay-background);
+
+    display: block;
+    color: var(--ay-foreground);
+    font-family: var(--ay-font);
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- Tipografía ---------- */
+.c-h1 {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+}
+.c-h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+.c-h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+}
+.c-lead {
+    margin: 4px 0 0;
+    color: var(--ay-muted-foreground);
+}
+.c-muted {
+    color: var(--ay-muted-foreground);
+}
+.c-mono {
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+}
+.c-small {
+    font-size: 12px;
+}
+.c-p {
+    margin: 0;
+    line-height: 1.55;
+    color: var(--ay-text);
+}
+.c-link {
+    color: var(--ay-primary);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.c-link:hover {
+    color: var(--ay-primary-hover);
+}
+.c-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+.c-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+}
+
+/* ---------- Página (fondo base-200, tarjetas blancas encima) ---------- */
+.c-page {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-height: 100%;
+    padding: 24px;
+    box-sizing: border-box;
+    background: var(--ay-muted);
+    border-radius: var(--ay-radius);
+}
+.c-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+/* Barra superior (navbar blanca): marca, búsqueda y "Nuevo ticket" */
+.c-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin: -24px -24px 4px;
+    padding: 10px 24px;
+    min-height: 60px;
+    box-sizing: border-box;
+    border-radius: var(--ay-radius) var(--ay-radius) 0 0;
+    background: var(--ay-background);
+    box-shadow: var(--ay-shadow);
+}
+/* Logotipo de Ayesa Digital (PNG oficial 136 x 40) */
+.c-logo {
+    display: block;
+    flex: none;
+    height: 32px;
+    width: auto;
+}
+.c-crumbs {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.c-crumbs__sep {
+    color: var(--ay-border);
+}
+.c-crumbs__current {
+    font-weight: 700;
+}
+.c-crumbs__brand {
+    font-size: 16px;
+    font-weight: 800;
+}
+
+/* ---------- Card ---------- */
+.c-card {
+    min-width: 0;
+    background: var(--ay-background);
+    border-radius: var(--ay-radius);
+    box-shadow: var(--ay-shadow);
+}
+.c-card_padded {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 22px;
+}
+.c-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+.c-card__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+/* ---------- Button (btn, pill como los CTA de Ayesa) ---------- */
+.c-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 9px 20px;
+    border: 2px solid transparent;
+    border-radius: 999px;
+    font: inherit;
+    font-weight: 700;
+    line-height: 20px;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+        background-color 0.15s,
+        border-color 0.15s,
+        color 0.15s,
+        transform 0.1s;
+}
+.c-btn:active:not(:disabled) {
+    transform: scale(0.97);
+}
+.c-btn:focus-visible,
+.c-tab:focus-visible,
+.c-choice:focus-visible,
+.c-row-title:focus-visible,
+.c-link:focus-visible,
+.c-file:focus-within {
+    outline: 2px solid var(--ay-primary);
+    outline-offset: 2px;
+}
+.c-btn:hover {
+    text-decoration: none;
+}
+.c-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+.c-btn_primary {
+    background: var(--ay-primary);
+    color: var(--ay-primary-foreground);
+}
+.c-btn_primary:hover:not(:disabled) {
+    background: var(--ay-primary-hover);
+    color: var(--ay-primary-foreground);
+}
+.c-btn_outline {
+    background: var(--ay-background);
+    border-color: var(--ay-primary);
+    color: var(--ay-primary);
+}
+.c-btn_outline:hover:not(:disabled) {
+    background: var(--ay-primary-soft);
+    color: var(--ay-primary);
+}
+.c-btn_ghost {
+    background: transparent;
+    color: var(--ay-primary);
+}
+.c-btn_ghost:hover:not(:disabled) {
+    background: var(--ay-primary-soft);
+    color: var(--ay-primary);
+}
+.c-btn_destructive {
+    background: var(--ay-destructive);
+    color: #ffffff;
+}
+.c-btn_destructive:hover:not(:disabled) {
+    background: var(--ay-destructive-hover);
+    color: #ffffff;
+}
+.c-btn_sm {
+    padding: 5px 14px;
+    font-size: 13px;
+}
+.c-btn_icon {
+    padding: 7px;
+}
+.c-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* ---------- Input, Textarea, Select, Label ---------- */
+.c-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+.c-label {
+    font-weight: 700;
+    line-height: 1.25;
+}
+.c-req {
+    margin-left: 2px;
+    color: var(--ay-accent);
+}
+.c-input,
+.c-textarea,
+.c-select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 9px 14px;
+    border: 1px solid var(--ay-border);
+    border-radius: var(--ay-radius-sm);
+    background: var(--ay-background);
+    color: var(--ay-foreground);
+    font: inherit;
+    line-height: 20px;
+    transition:
+        border-color 0.15s,
+        box-shadow 0.15s;
+}
+.c-textarea {
+    min-height: 80px;
+    resize: vertical;
+}
+.c-select {
+    appearance: none;
+    padding-right: 34px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%230000D0' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    cursor: pointer;
+}
+.c-input::placeholder,
+.c-textarea::placeholder {
+    color: var(--ay-muted-foreground);
+}
+.c-input:hover,
+.c-textarea:hover,
+.c-select:hover {
+    border-color: #c9cae0;
+}
+.c-input:focus-visible,
+.c-textarea:focus-visible,
+.c-select:focus-visible {
+    outline: none;
+    border-color: var(--ay-primary);
+    box-shadow: var(--ay-ring);
+}
+.c-input[aria-invalid='true'],
+.c-textarea[aria-invalid='true'] {
+    border-color: var(--ay-destructive);
+}
+.c-help {
+    margin: 0;
+    font-size: 12px;
+    color: var(--ay-muted-foreground);
+}
+.c-error {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ay-destructive);
+}
+
+/* ---------- Badge (badge-soft; "espera al usuario" en rosa sólido) ---------- */
+.c-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 11px;
+    border-radius: 999px;
+    background: var(--ay-muted);
+    color: var(--ay-foreground);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 18px;
+    white-space: nowrap;
+}
+.c-badge_review {
+    background: var(--ay-primary-soft);
+    color: var(--ay-primary);
+}
+.c-badge_dev {
+    background: #ede7ff;
+    color: #5b21b6;
+}
+.c-badge_test {
+    background: #e0f2fe;
+    color: #075985;
+}
+.c-badge_done {
+    background: #e3f7ec;
+    color: var(--color-success);
+}
+.c-badge_error {
+    background: #fde8ee;
+    color: var(--color-error);
+}
+.c-badge_answer {
+    background: var(--ay-accent);
+    color: var(--color-secondary-content);
+}
+/* Clasificación de la IA (consulta, incidencia, mejora): contorno, para no confundirla con el estado */
+.c-badge_outline {
+    background: transparent;
+    color: var(--ay-primary);
+    box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+/* ---------- Tabs (tabs-box: cápsula blanca, activa en azul suave) ---------- */
+.c-tabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--ay-background);
+    box-shadow: var(--ay-shadow);
+}
+.c-tab {
+    padding: 7px 16px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ay-foreground);
+    font: inherit;
+    font-weight: 600;
+    line-height: 20px;
+    cursor: pointer;
+    transition:
+        background-color 0.15s,
+        color 0.15s;
+}
+.c-tab:hover {
+    color: var(--ay-primary);
+}
+.c-tab[aria-selected='true'],
+.c-tab[aria-pressed='true'] {
+    background: var(--ay-primary-soft);
+    color: var(--ay-primary);
+    font-weight: 700;
+}
+.c-tab__count {
+    margin-left: 6px;
+    color: var(--ay-muted-foreground);
+    font-size: 12px;
+}
+
+/* ---------- Table (cabecera en versalitas, filas con separador suave) ---------- */
+.c-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+.c-table th {
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--ay-border-soft);
+    color: var(--ay-muted-foreground);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-align: left;
+    text-transform: uppercase;
+}
+.c-table td {
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--ay-border-soft);
+    vertical-align: middle;
+}
+.c-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+/* ---------- Alert ---------- */
+.c-alert {
+    display: flex;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: var(--ay-muted);
+}
+.c-alert__icon {
+    flex: none;
+    margin-top: 1px;
+}
+.c-alert__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-weight: 800;
+}
+.c-alert__text {
+    margin: 4px 0 0;
+    line-height: 1.55;
+    color: var(--ay-text);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+.c-alert_amber {
+    background: #fff6db;
+    color: var(--color-warning);
+}
+.c-alert_amber .c-alert__title {
+    color: #6b4407;
+}
+.c-alert_muted {
+    background: var(--ay-muted);
+}
+
+/* ---------- Datos clave (stats: celdas sobre base-200) ---------- */
+.c-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+}
+.c-fact {
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--ay-muted);
+}
+.c-fact dt {
+    color: var(--ay-muted-foreground);
+    font-size: 12px;
+    font-weight: 600;
+}
+.c-fact dd {
+    margin: 2px 0 0;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+/* ---------- Toggle (solo visual) ---------- */
+.c-switch {
+    position: relative;
+    display: inline-block;
+    flex: none;
+    width: 44px;
+    height: 24px;
+    border-radius: 999px;
+    background: var(--ay-border);
+}
+.c-switch::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(31, 29, 61, 0.2);
+}
+.c-switch_on {
+    background: var(--ay-primary);
+}
+.c-switch_on::after {
+    left: 23px;
+}
+
+/* ---------- Estado vacío ---------- */
+.c-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 40px 16px;
+    text-align: center;
+}
+.c-empty__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    margin-bottom: 6px;
+    border-radius: 14px;
+    background: var(--ay-primary-soft);
+    color: var(--ay-primary);
+}
+
+/* ---------- Steps (círculos numerados: hecho en azul, actual en rosa) ---------- */
+.c-steps {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow-x: auto;
+    counter-reset: paso;
+}
+.c-step {
+    flex: 1 1 0;
+    min-width: 88px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    color: var(--ay-muted-foreground);
+    font-size: 12px;
+    font-weight: 600;
+    counter-increment: paso;
+}
+.c-step__track {
+    display: flex;
+    align-items: center;
+}
+.c-step__dot {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--ay-border);
+    color: var(--ay-muted-foreground);
+    font-size: 12px;
+    font-weight: 800;
+}
+.c-step__dot::before {
+    content: counter(paso);
+}
+.c-step__line {
+    flex: 1;
+    height: 4px;
+    margin: 0 6px;
+    border-radius: 999px;
+    background: var(--ay-border);
+}
+.c-step_done .c-step__dot {
+    background: var(--ay-primary);
+    color: var(--ay-primary-foreground);
+}
+.c-step_done .c-step__dot::before {
+    content: '\2713';
+}
+.c-step_done .c-step__line {
+    background: var(--ay-primary);
+}
+.c-step_current {
+    color: var(--ay-foreground);
+    font-weight: 800;
+}
+.c-step_current .c-step__dot {
+    background: var(--ay-accent);
+    color: var(--color-secondary-content);
+    box-shadow: 0 0 0 4px #ffe4ee;
+}
+/* Último paso alcanzado (Resuelto): check azul, no rosa */
+.c-step_done.c-step_current .c-step__dot {
+    background: var(--ay-primary);
+    color: var(--ay-primary-foreground);
+    box-shadow: 0 0 0 4px var(--ay-primary-soft);
+}
+.c-step:last-child .c-step__line {
+    display: none;
+}

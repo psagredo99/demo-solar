@@ -1,0 +1,196 @@
+name: Ayentic · validación de usuario (capturas y guía)
+run-name: "${{ github.event.pull_request && format('Validación · {0}', github.event.pull_request.title) || format('Validación · PR #{0}', inputs.pr) }}"
+
+# Valida una PR como lo haría un usuario real, sin ninguna persona: despliega el cambio en demo-dev, lo prueba con
+# el plugin sf-ui-skills (agente de navegador con un usuario modelo y capturas), corrige una vez si falla, genera una
+# guía corta en Word con esas mismas capturas (pandoc) y publica la evidencia en la PR (para la revisión humana) y el resultado en el issue.
+#   - PR del pipeline autónomo: la llama ayentic-intake al abrirla (las PR que abre GITHUB_TOKEN no disparan eventos).
+#   - PR del modo asistido (la abre una persona con Claude Code): se dispara sola al abrirla o actualizarla.
+#   - A mano: "Run workflow" con el número de la PR.
+on:
+  pull_request:
+    # Sin synchronize: los commits del bot en la rama (arreglo, evidencias) dispararían ejecuciones que GitHub
+    # deja en "Action required". El flujo autónomo valida desde el intake; una PR asistida se valida al abrirse
+    # o al salir de borrador, y se relanza a mano (workflow_dispatch) si recibe más commits.
+    types: [opened, ready_for_review]
+    branches: [main]
+    paths: ["force-app/**"]
+  workflow_call:
+    inputs:
+      pr:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: "Número de la PR"
+        required: true
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+# demo-dev es compartida: una validación a la vez
+concurrency:
+  group: ayentic-validate
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    # Los push de los bots (la propia evidencia, los agentes) no relanzan la validación: evita el bucle
+    # Repo público: solo PR de quien tiene acceso al repo (una PR de un fork no recibe secretos, pero tampoco se intenta)
+    if: github.event_name != 'pull_request' || (github.event.pull_request.draft == false && github.actor != 'github-actions[bot]' && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association))
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # En CI no hay quien espere a un subagente en segundo plano: al cerrar el turno se mata la sesión
+      CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
+      PR: ${{ inputs.pr || github.event.pull_request.number }}
+    steps:
+      - name: Datos de la PR
+        id: pr
+        run: |
+          gh pr view "$PR" -R "${{ github.repository }}" --json headRefName,body,state > /tmp/pr.json
+          [ "$(jq -r .state /tmp/pr.json)" = "OPEN" ] || { echo "::notice::La PR #$PR no está abierta."; echo "seguir=false" >> "$GITHUB_OUTPUT"; exit 0; }
+          ISSUE=$(jq -r .body /tmp/pr.json | grep -oiE '(close[sd]?|fix(e[sd])?|resolve[sd]?) #[0-9]+' | head -1 | grep -oE '[0-9]+' || true)
+          [ -n "$ISSUE" ] || { echo "::warning::La PR #$PR no dice «Closes #N»: no se valida."; echo "seguir=false" >> "$GITHUB_OUTPUT"; exit 0; }
+          # Nomenclatura común: la PR se titula como su issue («DR-xxxx · [Tipo] título»), la abra un agente o una persona
+          gh pr edit "$PR" -R "${{ github.repository }}" --title "$(gh issue view "$ISSUE" -R "${{ github.repository }}" --json title -q .title)" || true
+          { echo "seguir=true"; echo "rama=$(jq -r .headRefName /tmp/pr.json)"; echo "issue=$ISSUE"; } >> "$GITHUB_OUTPUT"
+
+      - name: Checkout de la rama de la PR
+        if: steps.pr.outputs.seguir == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.pr.outputs.rama }}
+          fetch-depth: 0
+
+      - name: Setup Node
+        if: steps.pr.outputs.seguir == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Herramientas (Salesforce CLI, plugin sf-ui-skills, Chromium y pandoc)
+        if: steps.pr.outputs.seguir == 'true'
+        run: |
+          # En paralelo: CLI de Salesforce || (plugin + Chromium + pandoc). Chromium y pandoc van seguidos: los dos usan
+          # apt y a la vez se bloquean (dpkg lock). Cada rama deja su log y su código de salida.
+          ( npm install --global @salesforce/cli@2.158.7 --no-audit --no-fund > /tmp/i-sf.log 2>&1 ) & P1=$!
+          (
+            # Plugin del compañero, fijado a una versión probada
+            git clone -q https://github.com/drodrigoperez00/sf-ui-skills.git /tmp/sf-ui-skills &&
+            git -C /tmp/sf-ui-skills checkout -q 72f2fcc &&
+            npm ci --prefix /tmp/sf-ui-skills/plugin --no-audit --no-fund &&
+            node /tmp/sf-ui-skills/plugin/node_modules/@playwright/test/cli.js install --with-deps chromium &&
+            sudo apt-get install -y -qq pandoc
+          ) > /tmp/i-ui.log 2>&1 & P2=$!
+          for p in "$P1:sf" "$P2:ui"; do
+            wait "${p%%:*}" || { echo "::error::Falló la instalación (${p#*:})"; cat "/tmp/i-${p#*:}.log"; exit 1; }
+          done
+          # Scripts y configuración del pipeline, siempre de main (la rama de la PR puede ser anterior); no se commitean
+          git fetch -q origin main
+          mkdir -p /tmp/ayentic .sf-ui
+          for f in ayentic-deploy-pr.sh ayentic-publicar-evidencia.sh ayentic-reglas.sh; do
+            git show "origin/main:.github/scripts/$f" > "/tmp/ayentic/$f"
+          done
+          # Excepción de la guarda de producción del plugin (SFUI_PERMITIR_ORG): la org de demo no es un sandbox.
+          # Si el parche no aplica sobre la versión fijada, se para aquí en vez de probar a ciegas.
+          git show origin/main:.github/patches/sf-ui-guarda.patch > /tmp/ayentic/sf-ui-guarda.patch
+          git -C /tmp/sf-ui-skills apply /tmp/ayentic/sf-ui-guarda.patch || { echo "::error::El parche de la guarda no aplica sobre sf-ui-skills"; exit 1; }
+          for f in proyecto.md lightning.local.js; do git show "origin/main:.sf-ui/$f" > ".sf-ui/$f"; done
+          git show origin/main:.github/ayentic.json > /tmp/ayentic/ayentic.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Authenticate to Salesforce (demo-dev)
+        if: steps.pr.outputs.seguir == 'true'
+        env:
+          SFDX_AUTH_URL: ${{ secrets.SFDX_AUTH_URL }}
+        run: |
+          # El secreto puede llegar con CR/LF si se guardó desde Windows: se limpia y se valida sin mostrarlo
+          printf '%s' "$SFDX_AUTH_URL" | tr -d '\r\n\t ' > /tmp/sfdx_auth_url.txt
+          grep -q '^force://' /tmp/sfdx_auth_url.txt || { echo "::error::El secreto SFDX_AUTH_URL está vacío o no empieza por force://"; exit 1; }
+          sf org login sfdx-url --sfdx-url-file /tmp/sfdx_auth_url.txt --alias demo-dev --set-default
+          rm -f /tmp/sfdx_auth_url.txt
+          # La guarda solo deja pasar la org que declara proyecto.md («Org Id `00D…`») y solo si es esta misma
+          ORG=$(sf org display -o demo-dev --json | jq -r .result.id)
+          PERMITIDA=$(grep -oE 'Org Id `00D[A-Za-z0-9]{12,15}`' .sf-ui/proyecto.md | head -1 | grep -oE '00D[A-Za-z0-9]+' || true)
+          if [ -n "$PERMITIDA" ] && [ "${ORG:0:15}" = "${PERMITIDA:0:15}" ]; then
+            echo "SFUI_PERMITIR_ORG=$PERMITIDA" >> "$GITHUB_ENV"
+          else
+            echo "::warning::La org autenticada no es la declarada en .sf-ui/proyecto.md: la guarda de producción sigue activa."
+          fi
+          # Username del admin: es también el usuario modelo, y el login JWT de la prueba borra el alias demo-dev
+          echo "ADMIN_USER=$(sf org display -o demo-dev --json | jq -r .result.username)" >> "$GITHUB_ENV"
+
+      - name: Clave JWT de los usuarios modelo
+        if: steps.pr.outputs.seguir == 'true'
+        env:
+          SFUI_JWT_KEY: ${{ secrets.SFUI_JWT_KEY }}
+        run: |
+          [ -n "$SFUI_JWT_KEY" ] || { echo "::error::Falta el secreto SFUI_JWT_KEY (clave privada de ~/.sf-ui/demo-solar/jwt.key)."; exit 1; }
+          mkdir -p ~/.sf-ui/demo-solar && chmod 700 ~/.sf-ui/demo-solar
+          printf '%s\n' "$SFUI_JWT_KEY" | tr -d '\r' > ~/.sf-ui/demo-solar/jwt.key
+          chmod 600 ~/.sf-ui/demo-solar/jwt.key
+          grep -q 'PRIVATE KEY' ~/.sf-ui/demo-solar/jwt.key || { echo "::error::SFUI_JWT_KEY no es una clave privada PEM."; exit 1; }
+
+      - name: Ticket y modelo
+        id: ticket
+        if: steps.pr.outputs.seguir == 'true'
+        run: |
+          bash /tmp/ayentic/ayentic-reglas.sh /tmp/ayentic/ayentic.json >> "$GITHUB_ENV"
+          DR=$(sf data query -o demo-dev --json -q "SELECT Name FROM Dev_Request__c WHERE GitHub_Issue_Number__c = ${{ steps.pr.outputs.issue }} LIMIT 1" 2>/dev/null | jq -r '.result.records[0].Name // empty')
+          echo "dr=${DR:-ISSUE-${{ steps.pr.outputs.issue }}}" >> "$GITHUB_OUTPUT"
+
+      - name: Validación de usuario con IA
+        if: steps.pr.outputs.seguir == 'true'
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          show_full_output: true
+          claude_args: '--model ${{ env.MODEL_TRIAGE }} --max-turns 150 --plugin-dir /tmp/sf-ui-skills/plugin --allowedTools "Bash,Read,Write,Edit,Glob,Grep,Agent,Task,Skill"'
+          prompt: |
+            Modo CI, sin ninguna persona: nunca preguntes ni esperes una confirmación (no hay AskUserQuestion). En cada
+            duda toma la opción por defecto y apúntala en la evidencia.
+
+            Valida la PR #${{ env.PR }} (rama ${{ steps.pr.outputs.rama }}) del ticket ${{ steps.ticket.outputs.dr }}
+            (issue #${{ steps.pr.outputs.issue }}) como lo haría un usuario real, con el plugin sf-ui-skills (cargado; su
+            raíz es /tmp/sf-ui-skills/plugin). La configuración está en .sf-ui/proyecto.md: entorno dev = org demo-dev,
+            ya autenticada; clave JWT en ~/.sf-ui/demo-solar/jwt.key.
+
+            1. Despliega el cambio: `bash /tmp/ayentic/ayentic-deploy-pr.sh`. Si falla, ya es un FAIL y el error de
+               Salesforce es la evidencia.
+            2. Prueba con la skill sf-ui-skills:probar-tarea: HU = issue #${{ steps.pr.outputs.issue }}, entorno dev. Los
+               criterios, los de la spec (agent-output no existe aquí: búscala en la nota del ticket en memoria/03 Tareas/)
+               y, si no hay, los del issue. Registros de prueba: los que citan el issue y la spec; úsalos directamente
+               y no busques otros, salvo que un criterio necesite un caso que no cubren (como mucho una consulta por
+               caso). No despliegues nada más (el paso 1 ya lo hizo). Carpeta de evidencia: .sf-ui/resultados/evidencias/${{ steps.ticket.outputs.dr }}/.
+               Los criterios se prueban SIEMPRE en el navegador con el usuario modelo de proyecto.md (rol `comercial`).
+               Sigue también las trampas de .sf-ui/lightning.local.js.
+               La org de demo no es un sandbox: el workflow ya exportó SFUI_PERMITIR_ORG con su Org Id, que la guarda
+               de sf-ui-skills acepta. Al abrir la sesión, el alias de admin es `${{ env.ADMIN_USER }}` (el username),
+               no `demo-dev`: el usuario modelo es el mismo admin y su login JWT borra ese alias. Al cerrar las
+               sesiones, restáuralo: `sf alias set demo-dev=${{ env.ADMIN_USER }}`. Si aun así sf-ui-skills para con
+               «GUARDA: …», NO la esquives ni reintentes: el resultado es NO CONCLUYENTE, la evidencia recoge el
+               despliegue del paso 1 y las comprobaciones por API; salta los pasos 3 y 4 y ve al 5.
+               Si la skill no estuviera disponible, sigue su SKILL.md (/tmp/sf-ui-skills/plugin/skills/probar-tarea/SKILL.md)
+               con CLAUDE_PLUGIN_ROOT=/tmp/sf-ui-skills/plugin.
+            3. Si sale FAIL por un defecto del cambio (también si falló el despliegue), UNA sola vuelta de corrección:
+               delega en el subagente salesforce-developer (o salesforce-admin si es metadata) con el informe, que lo
+               corrija en esta rama con un commit; haz push; repite los pasos 1 y 2. En la evidencia quedan el primer
+               fallo, el arreglo y el resultado final.
+            4. Si el resultado final es PASS, escribe una guía CORTA del cambio reutilizando las capturas del paso 2: NO
+               uses la skill documentar ni vuelvas a abrir el navegador. En la carpeta de evidencia, escribe guia.md
+               (título, para qué sirve, 3 a 5 pasos para quien reporta, cada uno con su captura ya hecha:
+               ![texto](fichero.png)) y conviértelo:
+               `cd .sf-ui/resultados/evidencias/${{ steps.ticket.outputs.dr }} && pandoc guia.md -o guia-${{ steps.ticket.outputs.dr }}.docx && rm guia.md`
+               Es una muestra: no amplíes el alcance.
+            5. Publica para la revisión humana:
+               `bash /tmp/ayentic/ayentic-publicar-evidencia.sh .sf-ui/resultados/evidencias/${{ steps.ticket.outputs.dr }} ${{ steps.ticket.outputs.dr }} ${{ env.PR }} ${{ steps.pr.outputs.issue }} <PASS|FAIL|PARCIAL|NO CONCLUYENTE>`
+
+            Los subagentes (ui-tester, salesforce-admin…) se lanzan en primer plano y se espera su resultado: no
+            termines hasta haber ejecutado el paso 5, salga PASS o FAIL. Nunca hagas merge, ni cierres la PR o el issue.

@@ -1,0 +1,387 @@
+<template>
+    <div class="calc">
+        <div class="map" lwc:dom="manual" aria-label="Mapa satélite"></div>
+
+        <section class={panelClass} aria-label="Calculadora solar">
+            <header class="brand">
+                <span class="brand-name">Calculadora Solar</span>
+            </header>
+
+            <template lwc:if={showWizard}>
+                <nav aria-label="Pasos de la simulación">
+                    <ol class="steps">
+                        <template for:each={stepItems} for:item="s">
+                            <li key={s.value} class={s.className}>
+                                <button
+                                    type="button"
+                                    class="step-button"
+                                    data-step={s.value}
+                                    disabled={s.disabled}
+                                    aria-current={s.ariaCurrent}
+                                    onclick={handleStepClick}
+                                >
+                                    <span class="step-num">{s.value}</span>
+                                    <span class="step-label">{s.label}</span>
+                                    <span class="slds-assistive-text">{s.assistive}</span>
+                                </button>
+                            </li>
+                        </template>
+                    </ol>
+                </nav>
+
+                <div class="content">
+                    <!-- Paso 1 · Dirección -->
+                    <template lwc:if={isStep1}>
+                        <h2 class="title">¿Dónde está tu vivienda?</h2>
+                        <p class="subtitle">Busca tu dirección para localizar tu tejado en el mapa.</p>
+
+                        <template lwc:if={selectedAddress}>
+                            <div class="address-card">
+                                <lightning-icon icon-name="utility:checkin" size="small" class="address-icon"></lightning-icon>
+                                <span class="address-text">{selectedAddress.label}</span>
+                                <template lwc:if={editingAddress}>
+                                    <button type="button" class="link-button" onclick={handleCancelChangeAddress}>Cancelar</button>
+                                </template>
+                                <template lwc:else>
+                                    <button type="button" class="link-button" onclick={handleChangeAddress}>Cambiar</button>
+                                </template>
+                            </div>
+                        </template>
+
+                        <template lwc:if={showSearch}>
+                            <div class="search-row">
+                                <lightning-input
+                                    class="query-input"
+                                    label="Dirección de tu vivienda"
+                                    placeholder="Ej.: Calle Torneo 20, Sevilla"
+                                    max-length="200"
+                                    required
+                                    message-when-value-missing="Introduce una dirección"
+                                    value={query}
+                                    onchange={handleQueryChange}
+                                    onkeyup={handleQueryKeyUp}
+                                ></lightning-input>
+                                <button type="button" class="btn btn_primary search-button" disabled={searchDisabled} onclick={handleSearch}>
+                                    {searchLabel}
+                                </button>
+                            </div>
+                            <template lwc:if={searchError}>
+                                <p class="msg msg_error" role="alert">{searchError}</p>
+                            </template>
+                            <template lwc:if={hasResults}>
+                                <ul class="results" aria-label="Resultados de la búsqueda">
+                                    <template for:each={results} for:item="r">
+                                        <li key={r.key}>
+                                            <button type="button" class="result-button" data-index={r.index} onclick={handleSelectResult}>
+                                                <lightning-icon icon-name="utility:location" size="x-small"></lightning-icon>
+                                                <span>{r.label}</span>
+                                            </button>
+                                        </li>
+                                    </template>
+                                </ul>
+                            </template>
+                        </template>
+                    </template>
+
+                    <!-- Paso 2 · Superficie -->
+                    <template lwc:if={isStep2}>
+                        <h2 class="title">Marca tu tejado</h2>
+                        <p class="subtitle">Haz clic sobre tu tejado para marcar sus esquinas. Puedes arrastrar los puntos para ajustarlos.</p>
+                        <div class="area-box" aria-live="polite">
+                            Superficie: <strong>{areaLabel} m²</strong>
+                        </div>
+                        <template lwc:if={roofHint}>
+                            <p class="msg msg_info">{roofHint}</p>
+                        </template>
+                        <template lwc:if={showSmallSurface}>
+                            <p class="msg msg_warning" role="status">Superficie muy pequeña para una instalación</p>
+                        </template>
+                        <div class="button-row">
+                            <button type="button" class="btn btn_neutral" disabled={noPoints} onclick={handleUndoPoint}>Deshacer último punto</button>
+                            <button type="button" class="btn btn_neutral" disabled={noPoints} onclick={handleClearPoints}>Borrar puntos</button>
+                        </div>
+                    </template>
+
+                    <!-- Paso 3 · Inclinación y orientación -->
+                    <template lwc:if={isStep3}>
+                        <h2 class="title">¿Cómo es tu tejado?</h2>
+                        <p class="field-label" id="tilt-label">Inclinación</p>
+                        <div class="cards cards_tilt" role="group" aria-labelledby="tilt-label">
+                            <template for:each={tiltCards} for:item="t">
+                                <button key={t.key} type="button" class={t.className} data-value={t.value} aria-pressed={t.pressed} onclick={handleTiltSelect}>
+                                    <svg viewBox="0 0 80 64" class="roof-svg" aria-hidden="true">
+                                        <path d={t.path} fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"></path>
+                                    </svg>
+                                    <span class="card-title">{t.label}</span>
+                                    <span class="card-sub">{t.degrees}</span>
+                                </button>
+                            </template>
+                        </div>
+
+                        <p class="field-label">Orientación</p>
+                        <p class="help">Mueve el control para indicar hacia dónde cae el agua de tu tejado.</p>
+                        <div class="orientation">
+                            <div class="mini-compass" aria-hidden="true">
+                                <span class="mini-n">N</span>
+                                <svg viewBox="0 0 72 72" class="mini-arrow" style={miniArrowStyle}>
+                                    <path d="M34 50 L34 22 L28 22 L36 10 L44 22 L38 22 L38 50 Z" fill="#E57200" stroke="#ffffff" stroke-width="1.5"></path>
+                                </svg>
+                            </div>
+                            <div class="heading" aria-live="polite">
+                                <span class="heading-name">{headingName}</span>
+                                <span class="heading-deg">{orientationDegrees}</span>
+                            </div>
+                        </div>
+                        <lightning-slider
+                            label="Orientación del tejado (grados)"
+                            min="-180"
+                            max="180"
+                            step="5"
+                            value={orientation}
+                            disabled={isFlat}
+                            onchange={handleOrientationChange}
+                        ></lightning-slider>
+                        <template lwc:if={isFlat}>
+                            <p class="msg msg_info">En cubierta plana los paneles se orientan al sur sobre estructura</p>
+                        </template>
+                        <template lwc:elseif={unfavourable}>
+                            <p class="msg msg_warning" role="status">Orientación poco favorable: el rendimiento será bajo</p>
+                        </template>
+                    </template>
+
+                    <!-- Paso 4 · Consumo -->
+                    <template lwc:if={isStep4}>
+                        <h2 class="title">¿Cuánta energía consumes?</h2>
+                        <lightning-input
+                            type="toggle"
+                            label="¿Conoces tu consumo anual?"
+                            message-toggle-active="Sí"
+                            message-toggle-inactive="No"
+                            checked={knowsConsumption}
+                            onchange={handleKnowsToggle}
+                        ></lightning-input>
+                        <template lwc:if={knowsConsumption}>
+                            <lightning-input
+                                class="consumption-input"
+                                type="number"
+                                label="Consumo anual (kWh)"
+                                required
+                                min="500"
+                                max="50000"
+                                step="1"
+                                value={annualConsumption}
+                                field-level-help="Lo encontrarás en tu factura de la luz"
+                                message-when-value-missing="Introduce tu consumo anual"
+                                message-when-range-underflow="El consumo mínimo es 500 kWh"
+                                message-when-range-overflow="El consumo máximo es 50.000 kWh"
+                                message-when-step-mismatch="Introduce un número entero"
+                                onchange={handleConsumptionChange}
+                            ></lightning-input>
+                        </template>
+                        <template lwc:else>
+                            <p class="field-label" id="people-label">Personas en el hogar</p>
+                            <div class="cards cards_row" role="group" aria-labelledby="people-label">
+                                <template for:each={peopleCards} for:item="p">
+                                    <button key={p.key} type="button" class={p.className} data-value={p.value} aria-pressed={p.pressed} onclick={handlePeopleSelect}>
+                                        <lightning-icon icon-name="utility:people" size="x-small"></lightning-icon>
+                                        <span class="card-title">{p.label}</span>
+                                    </button>
+                                </template>
+                            </div>
+                        </template>
+                        <p class="field-label" id="schedule-label">¿Cuándo hay alguien en casa?</p>
+                        <div class="cards cards_schedule" role="group" aria-labelledby="schedule-label">
+                            <template for:each={scheduleCards} for:item="s">
+                                <button key={s.key} type="button" class={s.className} data-value={s.value} aria-pressed={s.pressed} onclick={handleScheduleSelect}>
+                                    <span class="card-title">{s.label}</span>
+                                </button>
+                            </template>
+                        </div>
+                    </template>
+
+                    <template lwc:if={calcError}>
+                        <p class="msg msg_error" role="alert">{calcError}</p>
+                    </template>
+                </div>
+
+                <template lwc:if={showSummary}>
+                    <div class="summary">
+                        <p class="summary-title">Tu selección</p>
+                        <dl>
+                            <template for:each={summaryItems} for:item="i">
+                                <div key={i.key} class="summary-row">
+                                    <dt>{i.label}</dt>
+                                    <dd>{i.value}</dd>
+                                </div>
+                            </template>
+                        </dl>
+                    </div>
+                </template>
+
+                <div class="nav">
+                    <template lwc:if={showBack}>
+                        <button type="button" class="btn btn_neutral" onclick={handleBack}>Volver</button>
+                    </template>
+                    <button type="button" class="btn btn_primary nav-continue" disabled={continueDisabled} onclick={handleContinue}>
+                        <template lwc:if={calculating}>
+                            <span class="spinner" aria-hidden="true"></span>
+                            <span>Calculando…</span>
+                        </template>
+                        <template lwc:else>{continueLabel}</template>
+                    </button>
+                </div>
+            </template>
+
+            <!-- Resultado -->
+            <template lwc:else>
+                <div class="content">
+                    <h2 class="title">Tu instalación solar</h2>
+                    <p class="subtitle">{selectedAddress.label}</p>
+
+                    <template lwc:if={resultViable}>
+                        <div class="block">
+                            <h3 class="block-title">Tu instalación</h3>
+                            <div class="kpis">
+                                <div class="kpi"><span class="kpi-value">{view.panels}</span><span class="kpi-label">paneles</span></div>
+                                <div class="kpi"><span class="kpi-value">{view.kwp}</span><span class="kpi-label">kWp</span></div>
+                                <div class="kpi"><span class="kpi-value">{view.production}</span><span class="kpi-label">kWh/año</span></div>
+                            </div>
+                        </div>
+
+                        <div class="block block_savings">
+                            <h3 class="block-title">Tu ahorro</h3>
+                            <p class="savings"><span class="savings-value">{view.savings} €</span><span class="savings-unit">al año</span></p>
+                            <div class="kpis">
+                                <div class="kpi"><span class="kpi-value">{view.savingsPct} %</span><span class="kpi-label">ahorro en el término de energía</span></div>
+                                <div class="kpi"><span class="kpi-value">{view.payback} años</span><span class="kpi-label">retorno de la inversión</span></div>
+                                <div class="kpi"><span class="kpi-value">{view.investment} €</span><span class="kpi-label">inversión estimada (IVA incl.)</span></div>
+                            </div>
+                        </div>
+
+                        <div class="block">
+                            <h3 class="block-title">Tu energía</h3>
+                            <div class="kpis">
+                                <div class="kpi"><span class="kpi-value">{view.selfPct} %</span><span class="kpi-label">de tu consumo cubierto con autoconsumo</span></div>
+                                <div class="kpi"><span class="kpi-value">{view.surplusPct} %</span><span class="kpi-label">de la producción vertida a la red</span></div>
+                            </div>
+                        </div>
+
+                        <div class="block">
+                            <h3 class="block-title">Producción mensual</h3>
+                            <svg class="chart" viewBox={chart.viewBox} role="img" aria-label="Producción mensual frente a consumo medio mensual">
+                                <template for:each={chart.bars} for:item="b">
+                                    <g key={b.key}>
+                                        <rect x={b.x} y={b.y} width={b.width} height={b.height} rx="2" fill="#E57200">
+                                            <title>{b.title}</title>
+                                        </rect>
+                                        <text x={b.labelX} y={chart.labelY} text-anchor="middle" font-size="10" fill="#444444">{b.label}</text>
+                                    </g>
+                                </template>
+                                <line x1="0" x2={chart.width} y1={chart.lineY} y2={chart.lineY} stroke="#004571" stroke-width="2" stroke-dasharray="5 3"></line>
+                            </svg>
+                            <div class="legend">
+                                <span><span class="legend-bar"></span>Producción (kWh)</span>
+                                <span><span class="legend-line"></span>Consumo medio mensual ({chart.consumption} kWh)</span>
+                            </div>
+                        </div>
+
+                        <div class="block">
+                            <h3 class="block-title">Tu impacto</h3>
+                            <div class="kpis kpis_4">
+                                <div class="kpi"><span class="kpi-value">{view.co2}</span><span class="kpi-label">kg de CO₂ evitados al año</span></div>
+                                <div class="kpi"><span class="kpi-value">{view.trees}</span><span class="kpi-label">árboles equivalentes</span></div>
+                                <div class="kpi"><span class="kpi-value">{view.km}</span><span class="kpi-label">km en coche eléctrico con el excedente</span></div>
+                                <div class="kpi"><span class="kpi-value">{view.barrels}</span><span class="kpi-label">barriles de petróleo</span></div>
+                            </div>
+                        </div>
+                    </template>
+
+                    <template lwc:if={hasWarnings}>
+                        <div class="block">
+                            <template for:each={warnings} for:item="w">
+                                <div key={w.key} class={w.className} role="status">
+                                    <lightning-icon icon-name={w.icon} size="x-small"></lightning-icon>
+                                    <span>{w.message}</span>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+
+                    <template lwc:if={quoteSuccess}>
+                        <div class="success" role="status">
+                            <lightning-icon icon-name="utility:success" size="small" variant="success"></lightning-icon>
+                            <span>¡Solicitud registrada! Un asesor se pondrá en contacto contigo.</span>
+                        </div>
+                    </template>
+
+                    <p class="legal">
+                        Estimación orientativa basada en datos de irradiación de PVGIS (Comisión Europea) y parámetros medios de mercado. No constituye una oferta vinculante.
+                    </p>
+                </div>
+
+                <div class="nav nav_result">
+                    <template lwc:if={resultViable}>
+                        <button type="button" class="btn btn_neutral" onclick={handleModifyData}>Modificar datos</button>
+                        <button type="button" class="btn btn_neutral" onclick={handleNewSimulation}>Nueva simulación</button>
+                        <template lwc:if={canRequestQuote}>
+                            <button type="button" class="btn btn_primary" onclick={handleOpenQuote}>Solicitar presupuesto</button>
+                        </template>
+                        <template lwc:elseif={quoteSuccess}>
+                            <button type="button" class="btn btn_primary" onclick={handleViewOpportunity}>Ver oportunidad</button>
+                        </template>
+                        <template lwc:else>
+                            <button type="button" class="link-button" onclick={handleViewOpportunity}>Presupuesto ya solicitado</button>
+                        </template>
+                    </template>
+                    <template lwc:else>
+                        <button type="button" class="btn btn_neutral" onclick={handleNewSimulation}>Nueva simulación</button>
+                        <button type="button" class="btn btn_primary" onclick={handleModifySurface}>Modificar superficie</button>
+                    </template>
+                </div>
+            </template>
+        </section>
+
+        <!-- Modal "Solicitar presupuesto" -->
+        <template lwc:if={showQuote}>
+            <section role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="quote-title" class="slds-modal slds-fade-in-open" onkeydown={handleQuoteKeyDown}>
+                <div class="slds-modal__container">
+                    <div class="slds-modal__header">
+                        <h2 id="quote-title" class="slds-modal__title slds-hyphenate">Solicitar presupuesto</h2>
+                    </div>
+                    <div class="slds-modal__content slds-p-around_medium">
+                        <p class="slds-m-bottom_small">Déjanos tus datos y un asesor te preparará un presupuesto personalizado.</p>
+                        <div class="form-grid">
+                            <lightning-input class="quote-input" data-field="firstName" label="Nombre" max-length="40" required
+                                message-when-value-missing="Introduce tu nombre" value={quote.firstName} onchange={handleQuoteField}></lightning-input>
+                            <lightning-input class="quote-input" data-field="lastName" label="Apellidos" max-length="80" required
+                                message-when-value-missing="Introduce tus apellidos" value={quote.lastName} onchange={handleQuoteField}></lightning-input>
+                            <lightning-input class="quote-input" data-field="email" type="email" label="Email" max-length="80" required
+                                message-when-value-missing="Introduce tu email" message-when-type-mismatch="Introduce un email válido"
+                                value={quote.email} onchange={handleQuoteField}></lightning-input>
+                            <lightning-input class="quote-input" data-field="phone" type="tel" label="Teléfono" required
+                                message-when-value-missing="Introduce un teléfono español válido" value={quote.phone} onchange={handleQuoteField}></lightning-input>
+                        </div>
+                        <lightning-input class="quote-input slds-m-top_small" data-field="privacy" type="checkbox" label="Acepto la política de privacidad" required
+                            message-when-value-missing="Debes aceptar la política de privacidad" checked={quote.privacy} onchange={handleQuoteField}></lightning-input>
+                        <lightning-input class="slds-m-top_x-small" data-field="marketing" type="checkbox" label="Acepto recibir comunicaciones comerciales"
+                            checked={quote.marketing} onchange={handleQuoteField}></lightning-input>
+                        <template lwc:if={quoteError}>
+                            <p class="msg msg_error slds-m-top_small" role="alert">{quoteError}</p>
+                        </template>
+                    </div>
+                    <div class="slds-modal__footer">
+                        <button type="button" class="btn btn_neutral" disabled={sendingQuote} onclick={handleCloseQuote}>Cancelar</button>
+                        <button type="button" class="btn btn_primary" disabled={sendingQuote} onclick={handleSendQuote}>
+                            <template lwc:if={sendingQuote}>
+                                <span class="spinner" aria-hidden="true"></span>
+                                <span>Enviando…</span>
+                            </template>
+                            <template lwc:else>Enviar solicitud</template>
+                        </button>
+                    </div>
+                </div>
+            </section>
+            <div class="slds-backdrop slds-backdrop_open" role="presentation"></div>
+        </template>
+    </div>
+</template>

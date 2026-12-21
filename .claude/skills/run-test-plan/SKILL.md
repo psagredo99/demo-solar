@@ -1,0 +1,80 @@
+---
+name: run-test-plan
+description: Ejecuta casos del plan de pruebas en Excel contra la org de Salesforce como un usuario real (sf-ui-skills, navegador con capturas), deja la evidencia, vuelca Estado, Resultado obtenido, Fecha y Ejecutor en una copia del Excel y genera el informe de ejecución en Word. Úsala cuando pidan ejecutar, pasar o lanzar el plan de pruebas, unos casos CP-xxx, un ciclo o la batería de la demo.
+argument-hint: "[demo | CP-003,CP-007 | ciclo C01 | prioridad alta | todo] [plan.xlsx]"
+---
+
+# /run-test-plan: del plan de pruebas en Excel al plan ejecutado con evidencias
+
+Invocación, sin más prompt:
+
+| Invocación | Casos |
+|---|---|
+| `/run-test-plan` o `/run-test-plan demo` | La batería de demo de `.sf-ui/proyecto.md` (§ Plan de pruebas) |
+| `/run-test-plan CP-003,CP-073` | Esos casos |
+| `/run-test-plan ciclo C04` · `/run-test-plan prioridad alta` | Filtro por ciclo o prioridad |
+| `/run-test-plan todo` | Todo el plan. Avisa antes de lanzar: son muchos casos y bastantes son MANUAL |
+
+El plan es el que diga `proyecto.md` o el `.xlsx` que pasen. Tú eres el **padre**: preparas, repartes y cierras.
+El navegador lo maneja un agente; tú no lees capturas salvo para comprobar la evidencia final.
+
+Rutas: `<skill>` = esta carpeta; `<plugin>` = la ruta del plugin sf-ui-skills de `proyecto.md`; `<run>` =
+`.sf-ui/resultados/evidencias/PLAN-<AAAAMMDD-HHMM>/`.
+
+## 1. Preparación (sin preguntar si todo está)
+
+1. Lee `.sf-ui/proyecto.md` entero y sigue `<plugin>/referencias/preparacion.md` §1–2, con la excepción de la
+   guarda que declara `proyecto.md` (`SFUI_PERMITIR_ORG`): expórtala en cada comando que abra sesión.
+2. `node <skill>/plan.js` necesita `<skill>/node_modules`: si falta, `npm install --prefix <skill>`.
+3. Casos: `node <skill>/plan.js leer <plan.xlsx> [--casos …|--ciclo …|--prioridad …]`. Si `faltan` trae ids, dilo
+   y sigue con los demás.
+
+## 2. Plan de ejecución
+
+Escribe `<run>/plan.md`, una fila por caso:
+
+- **Vía**: UI (lo que el usuario ve y hace), API (lo que se comprueba en registros: la oportunidad creada, sus
+  campos) o MANUAL (lo que `proyecto.md` declara MANUAL: tablet, catalán, cortes de conexión, REST, anti-bots…).
+  Un caso con efecto en pantalla va siempre por UI, y por API además si el esperado habla de registros.
+- **Rol** de la tabla de usuarios modelo de `proyecto.md`, según el Perfil del caso.
+- **Adaptación**: si la app no coincide con el plan (límites, textos, nombres de botones), el caso se ejecuta con
+  la intención del plan y la diferencia se anota; no es un KO salvo que el comportamiento esperado no exista.
+- Encadena los casos en el orden del recorrido del usuario (dirección → superficie → orientación → consumo →
+  resultado → presupuesto → CRM): una sola simulación sirve a varios casos.
+
+## 3. Ejecutar
+
+Un agente para todo el lote, con una sesión por rol (`sesion.js`, etiqueta `P<AAAAMMDD-HHMM>-<rol>`):
+
+- `subagent_type: sf-ui-skills:ui-tester` si el plugin está cargado; si no, `general-purpose` con la instrucción de
+  leer y seguir `<plugin>/agents/ui-tester.md` como si fuera su definición. `model: sonnet` salvo que pidan otro.
+- Brief, con rutas absolutas: raíz del plugin, raíz del proyecto, `proyecto.md`, `<run>/plan.md`, la carpeta de
+  evidencia `<run>`, el username de cada rol, `SFUI_PERMITIR_ORG` y estas reglas:
+  - Al abrir sesión, el **alias de admin es el username** del admin, no el alias (el login JWT lo borra).
+  - Lee antes `.sf-ui/lightning.local.js` (trampas ya conocidas de esta app) y añade las nuevas.
+  - Capturas `cpNNN-<qué-muestra>.png` en `<run>`, con marcas sobre lo que demuestra el esperado.
+  - Datos con el prefijo de `proyecto.md`; al terminar, bórralos con el admin.
+  - Además del informe, escribe `<run>/resultados.json`:
+    `[{ "id": "CP-003", "estado": "OK|KO|Bloqueado|No aplica|Pendiente", "obtenido": "una o dos frases con lo
+    que se vio", "ejecutor": "Claude · sf-ui-skills (<rol>)", "incidencia": "si KO, el defecto en una línea",
+    "observaciones": "capturas: cp003-….png; diferencias con el plan" }]`.
+    MANUAL = `Pendiente` con lo que hay que comprobar a mano en observaciones; NO CONCLUYENTE = `Bloqueado`.
+
+## 4. Cerrar
+
+1. **Excel ejecutado**: `node <skill>/plan.js volcar <plan.xlsx> <run>/resultados.json "<run>/<nombre del plan> -
+   Ejecutado <AAAA-MM-DD>.xlsx"`. Nunca sobrescribas el original. Si `noEncontrados`, dilo.
+2. **`<run>/evidencia.md`**, como en `<plugin>/skills/probar-tarea/SKILL.md` §4: cabecera (entorno, roles, fecha,
+   commit `git rev-parse --short HEAD` o «código de la org»), y por caso: id y título, vía, ✅ ❌ ⚠️ 👤, una línea
+   de lo obtenido y sus capturas. Mira dos o tres capturas para confirmar que dicen lo que el informe dice.
+3. **Informe en Word**: desde `<run>`, `pandoc evidencia.md -o "Informe de ejecución <AAAA-MM-DD>.docx"
+   --resource-path=.` (pandoc: `pandoc` del PATH o la ruta de `proyecto.md`).
+4. En `<run>` solo quedan: las capturas enlazadas, `evidencia.md`, `resultados.json`, el Excel ejecutado y el Word.
+   Borra `plan.md` y lo demás. Restaura el alias del admin (`sf alias set <alias>=<username>`).
+5. **Abre el Excel ejecutado** en la aplicación por defecto, sin esperar a que se cierre: en Windows
+   `powershell -NoProfile -Command "Invoke-Item '<ruta del Excel>'"`; en macOS `open`; en Linux `xdg-open`.
+   En CI (`CI=true`) no se abre.
+6. Al usuario, en una tabla: caso → resultado → captura principal; los KO con el defecto y el fix que propone el
+   agente (sin aplicarlo); los MANUAL con lo que hay que mirar; y las rutas completas del Excel ejecutado y del
+   Word. Si hay un KO, ofrece registrarlo como incidencia (issue con la label del pipeline si el proyecto la
+   tiene) para que lo arregle el pipeline de agentes.

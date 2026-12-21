@@ -1,0 +1,72 @@
+name: Ayentic · espejo de reglas en Salesforce
+
+# Las reglas del pipeline viven en .github/ayentic.json y se cambian por PR revisada. Cuando el cambio llega a
+# main (o a mano con "Run workflow"), este workflow escribe los valores efectivos — los mismos que usará
+# ayentic-intake, con sus valores por defecto — en la Custom Setting Ayentic_Config__c de demo-dev (registro de la
+# organización), con la fecha y el commit. La pestaña Administración IA los muestra en solo lectura.
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/ayentic.json"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ayentic-config-sync
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Salesforce CLI
+        run: npm install --global @salesforce/cli@2.158.7 --no-audit --no-fund
+
+      - name: Authenticate to Salesforce (demo-dev)
+        env:
+          SFDX_AUTH_URL: ${{ secrets.SFDX_AUTH_URL }}
+        run: |
+          # El secreto puede llegar con CR/LF si se guardó desde Windows: se limpia y se valida sin mostrarlo
+          printf '%s' "$SFDX_AUTH_URL" | tr -d '\r\n\t ' > /tmp/sfdx_auth_url.txt
+          grep -q '^force://' /tmp/sfdx_auth_url.txt || { echo "::error::El secreto SFDX_AUTH_URL está vacío o no empieza por force://"; exit 1; }
+          sf org login sfdx-url --sfdx-url-file /tmp/sfdx_auth_url.txt --alias demo-dev --set-default
+          rm -f /tmp/sfdx_auth_url.txt
+
+      - name: Escribir el espejo en Ayentic_Config__c
+        run: |
+          # Valores ya validados por el script (solo dígitos, true/false e ids de modelo): seguros dentro del Apex.
+          bash .github/scripts/ayentic-reglas.sh > /tmp/reglas.env
+          . /tmp/reglas.env
+          SHA=$(git rev-parse --short HEAD)
+          cat > /tmp/espejo.apex <<EOF
+          Ayentic_Config__c c = Ayentic_Config__c.getOrgDefaults();
+          if (c.Id == null) {
+              c = new Ayentic_Config__c(SetupOwnerId = UserInfo.getOrganizationId());
+          }
+          c.Scoring_Threshold__c = $UMBRAL_ASISTIDO;
+          c.Default_Model__c = '$MODEL_DEV';
+          c.Triage_Model__c = '$MODEL_TRIAGE';
+          c.Auto_Escalate__c = $AUTO_ESCALADO;
+          c.Advisor_Enabled__c = $ADVISOR_ACTIVO;
+          c.Advisor_Model__c = '$ADVISOR_MODELO';
+          c.Commit_SHA__c = '$SHA';
+          c.Last_Sync__c = Datetime.now();
+          upsert c;
+          EOF
+          sf apex run -o demo-dev -f /tmp/espejo.apex --json > /tmp/espejo.json || true
+          if [ "$(jq -r '.result.success' /tmp/espejo.json 2>/dev/null)" != true ]; then
+            echo "::error::No se pudo escribir el espejo: $(jq -r '.result.exceptionMessage // .result.compileProblem // .message // "error desconocido"' /tmp/espejo.json 2>/dev/null)"
+            exit 1
+          fi
+          echo "::notice::Espejo actualizado en demo-dev · commit $SHA · $(tr '\n' ' ' < /tmp/reglas.env)"

@@ -1,0 +1,14 @@
+.sf/
+.sfdx/
+.localdevserver/
+node_modules/
+.claude/settings.local.json
+.obsidian/workspace*.json
+agent-output/
+
+# sf-ui-skills: estado de las sesiones y resultados (capturas, documentos)
+.sf-ui/.estado/
+.sf-ui/resultados/
+
+# Plan de pruebas: nombra a un cliente real; fuera del repo público hasta anonimizarlo
+pruebas/*.xlsx

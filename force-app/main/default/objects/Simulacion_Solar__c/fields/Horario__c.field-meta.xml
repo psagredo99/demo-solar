@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Horario__c</fullName>
+    <label>Horario en casa</label>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Todo el día</fullName>
+                <default>true</default>
+                <label>Todo el día</label>
+            </value>
+            <value>
+                <fullName>Mañana y noche</fullName>
+                <default>false</default>
+                <label>Mañanas y noches</label>
+            </value>
+            <value>
+                <fullName>Tardes y noches</fullName>
+                <default>false</default>
+                <label>Tardes y noches</label>
+            </value>
+            <value>
+                <fullName>Solo mañanas</fullName>
+                <default>false</default>
+                <label>Solo mañanas</label>
+            </value>
+            <value>
+                <fullName>Solo tardes</fullName>
+                <default>false</default>
+                <label>Solo tardes</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

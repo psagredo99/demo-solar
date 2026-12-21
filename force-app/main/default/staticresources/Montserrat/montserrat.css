@@ -1,0 +1,8 @@
+/* Montserrat (variable, subconjunto latino) · SIL Open Font License 1.1 (OFL.txt) · vía @fontsource-variable/montserrat 5.3.0 */
+@font-face {
+    font-family: 'Montserrat';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 100 900;
+    src: url(montserrat.woff2) format('woff2');
+}

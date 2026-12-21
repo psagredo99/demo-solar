@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Clasificacion__c</fullName>
+    <description>Clasificación del triage de IA (workflow ayentic-intake): Consulta (respuesta propuesta, sin código), Bug o Mejora (pipeline de desarrollo). Vacío mientras se analiza. Decide el camino de estados que ve el usuario.</description>
+    <inlineHelpText>Lo decide la IA al analizar el ticket. El tipo que eligió quien lo reporta es solo una pista.</inlineHelpText>
+    <label>Clasificación IA</label>
+    <required>false</required>
+    <trackHistory>false</trackHistory>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Consulta</fullName>
+                <default>false</default>
+                <label>Consulta</label>
+            </value>
+            <value>
+                <fullName>Bug</fullName>
+                <default>false</default>
+                <label>Incidencia</label>
+            </value>
+            <value>
+                <fullName>Mejora</fullName>
+                <default>false</default>
+                <label>Mejora</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

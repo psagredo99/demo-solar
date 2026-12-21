@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Estado__c</fullName>
+    <label>Estado</label>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Simulada</fullName>
+                <default>true</default>
+                <label>Simulada</label>
+            </value>
+            <value>
+                <fullName>No viable</fullName>
+                <default>false</default>
+                <label>No viable</label>
+            </value>
+            <value>
+                <fullName>Presupuesto solicitado</fullName>
+                <default>false</default>
+                <label>Presupuesto solicitado</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

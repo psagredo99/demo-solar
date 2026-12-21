@@ -1,0 +1,343 @@
+<template>
+    <div class="c-page">
+        <header class="c-toolbar">
+            <nav class="c-crumbs" aria-label="Ruta de navegación">
+                <template lwc:if={marcaTexto}><span class="c-crumbs__brand">{marcaTexto}</span></template>
+                <template lwc:else><img class="c-logo" src={logoAyesa} alt={logoAlt} /></template>
+                <span class="c-crumbs__sep" aria-hidden="true">/</span>
+                <span class="c-crumbs__brand">Ayentic</span>
+                <span class="c-crumbs__sep" aria-hidden="true">/</span>
+                <span class="c-crumbs__current" aria-current="page">Config Ticketing</span>
+            </nav>
+        </header>
+
+        <div class="c-title-row">
+            <div>
+                <h1 class="c-h1">Config Ticketing</h1>
+                <p class="c-lead">
+                    Estado del pipeline Ayentic, reglas vigentes e integraciones. Las reglas se definen en GitHub; aquí se consultan.
+                </p>
+            </div>
+            <button type="button" class="c-btn c-btn_outline c-btn_sm" onclick={handleRefresh}>
+                <svg class="c-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 12a9 9 0 11-2.64-6.36L21 8M21 3v5h-5"></path>
+                </svg>
+                Actualizar
+            </button>
+        </div>
+
+        <div class="c-tabs c-tabs_start" role="tablist" aria-label="Secciones de administración" onkeydown={handleTabKey}>
+            <template for:each={tabs} for:item="t">
+                <button
+                    key={t.value}
+                    type="button"
+                    role="tab"
+                    class="c-tab"
+                    aria-selected={t.selected}
+                    aria-controls="panel-admin"
+                    tabindex={t.tabindex}
+                    data-value={t.value}
+                    onclick={handleTab}
+                >
+                    {t.label}
+                </button>
+            </template>
+        </div>
+
+        <div id="panel-admin" role="tabpanel" aria-label={tabLabel} class="c-stack">
+            <!-- 1 · Resumen -->
+            <template lwc:if={isResumen}>
+                <ul class="c-kpis">
+                    <template for:each={kpis} for:item="k">
+                        <li key={k.key} class="c-card c-kpi">
+                            <span class="c-kpi__label">{k.label}</span>
+                            <span class="c-kpi__value">{k.value}</span>
+                            <span class="c-help">{k.hint}</span>
+                        </li>
+                    </template>
+                </ul>
+
+                <div class="c-row-2">
+                    <section class="c-card c-card_padded c-col-narrow" aria-labelledby="h-conexion">
+                        <div class="c-card__header">
+                            <h2 id="h-conexion" class="c-h3">Conexión con GitHub</h2>
+                            <span class={github.badge}>{github.label}</span>
+                        </div>
+                        <dl class="c-facts">
+                            <div class="c-fact">
+                                <dt>Repositorio</dt>
+                                <dd>{repositorio}</dd>
+                            </div>
+                            <div class="c-fact">
+                                <dt>Última prueba</dt>
+                                <dd>
+                                    <template lwc:if={github.fecha}>
+                                        <lightning-relative-date-time value={github.fecha}></lightning-relative-date-time>
+                                    </template>
+                                    <template lwc:else>Nunca</template>
+                                </dd>
+                            </div>
+                        </dl>
+                        <div class="c-test">
+                            <button type="button" class="c-btn c-btn_outline" onclick={handleTest} disabled={testing}>{testLabel}</button>
+                            <template lwc:if={pulso}>
+                                <div class={pulsoCss} role="status">
+                                    <img class="c-pulse__logo" src={logoSalesforce} alt="Salesforce" />
+                                    <span class="c-pulse__track" aria-hidden="true"><span class="c-pulse__ball"></span></span>
+                                    <img class="c-pulse__logo" src={logoGitHub} alt="GitHub" />
+                                    <span class="c-sr-only">{pulsoTexto}</span>
+                                </div>
+                            </template>
+                        </div>
+                    </section>
+
+                    <section class="c-card c-card_padded c-col-wide" aria-labelledby="h-estados">
+                        <h2 id="h-estados" class="c-h3">Tickets por estado</h2>
+                        <ul class="c-status-list">
+                            <template for:each={estadoRows} for:item="r">
+                                <li key={r.value} class="c-status-row">
+                                    <span class="c-status-row__label"><span class={r.badge}>{r.label}</span></span>
+                                    <span class="c-bar" aria-hidden="true"><span class="c-bar__fill" style={r.barStyle}></span></span>
+                                    <span class="c-status-row__count">{r.count}</span>
+                                </li>
+                            </template>
+                        </ul>
+                    </section>
+                </div>
+
+                <div class="c-row-2">
+                    <section class="c-card c-card_padded c-col-narrow" aria-labelledby="h-tipos">
+                        <h2 id="h-tipos" class="c-h3">Qué llega</h2>
+                        <p class="c-help">Clasificación del triage: lo que la IA resuelve sola y lo que pasa a desarrollo.</p>
+                        <div class="c-segs" aria-hidden="true">
+                            <template for:each={tipoRows} for:item="t">
+                                <span key={t.value} class={t.css} style={t.segStyle}></span>
+                            </template>
+                        </div>
+                        <ul class="c-legend">
+                            <template for:each={tipoRows} for:item="t">
+                                <li key={t.value} class="c-legend__row">
+                                    <span class={t.css} aria-hidden="true"></span>
+                                    <span class="c-legend__label">{t.label}</span>
+                                    <span class="c-legend__count">{t.count}</span>
+                                    <span class="c-legend__pct">{t.pct} %</span>
+                                </li>
+                            </template>
+                        </ul>
+                    </section>
+
+                    <section class="c-card c-card_padded c-col-wide" aria-labelledby="h-recientes">
+                        <h2 id="h-recientes" class="c-h3">Últimos tickets</h2>
+                        <template lwc:if={hayRecientes}>
+                            <ul class="c-recent">
+                                <template for:each={recientesRows} for:item="t">
+                                    <li key={t.id} class="c-recent__row">
+                                        <a class="c-link c-mono c-recent__name" href={t.url}>{t.name}</a>
+                                        <span class="c-recent__summary" title={t.summary}>{t.summary}</span>
+                                        <span class={t.clasif.badge}>{t.clasif.label}</span>
+                                        <span class={t.estado.badge}>{t.estado.label}</span>
+                                        <span class="c-help c-recent__date"><lightning-relative-date-time value={t.fecha}></lightning-relative-date-time></span>
+                                        <template lwc:if={t.github}>
+                                            <a class="c-recent__gh" href={t.github} target="_blank" rel="noopener noreferrer">
+                                                <img src={logoGitHub} alt="" />
+                                                <span class="c-sr-only">Issue de {t.name} en GitHub (se abre en una pestaña nueva)</span>
+                                            </a>
+                                        </template>
+                                    </li>
+                                </template>
+                            </ul>
+                        </template>
+                        <template lwc:else>
+                            <p class="c-help">Aún no hay tickets.</p>
+                        </template>
+                    </section>
+                </div>
+            </template>
+
+            <!-- 2 · Reglas del pipeline (solo lectura) -->
+            <template lwc:if={isReglas}>
+                <div class="c-alert c-note">
+                    <svg class="c-alert__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#52525B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="4" y="11" width="16" height="10" rx="2"></rect>
+                        <path d="M8 11V7a4 4 0 018 0v4"></path>
+                    </svg>
+                    <div class="c-note__body">
+                        <p class="c-alert__title">Solo lectura</p>
+                        <p class="c-alert__text">
+                            Las reglas se gestionan en GitHub (<code class="c-code">{fichero}</code>). Cada cambio pasa por una PR
+                            revisada y queda versionado.
+                        </p>
+                        <template lwc:if={espejo}>
+                            <p class="c-help c-note__sync">
+                                <span>Última sincronización:</span>
+                                <lightning-formatted-date-time
+                                    value={syncFecha}
+                                    year="numeric"
+                                    month="short"
+                                    day="numeric"
+                                    hour="2-digit"
+                                    minute="2-digit"
+                                ></lightning-formatted-date-time>
+                                <span aria-hidden="true">·</span>
+                                <span>commit</span>
+                                <a class="c-link c-mono" href={urlCommit} target="_blank" rel="noopener noreferrer">{espejo.Commit_SHA__c}</a>
+                            </p>
+                        </template>
+                    </div>
+                    <a class="c-btn c-btn_primary c-btn_sm c-note__action" href={urlEditar} target="_blank" rel="noopener noreferrer">
+                        Editar en GitHub
+                        <svg class="c-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M15 3h6v6M10 14L21 3M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"></path>
+                        </svg>
+                        <span class="c-sr-only">(se abre en una pestaña nueva)</span>
+                    </a>
+                </div>
+
+                <template lwc:if={regla}>
+                    <section class="c-card c-card_padded c-rules" aria-label="Reglas vigentes">
+                        <div class="c-rule c-rule_wide">
+                            <h3 class="c-h3">Umbral de modo asistido</h3>
+                            <p class="c-help c-rule__desc">Desde este score, el ticket lo desarrolla una persona con la IA.</p>
+                            <div class="c-scale" aria-hidden="true">
+                                <span class="c-scale__track"></span>
+                                <span class="c-scale__fill" style={regla.fillStyle}></span>
+                                <span class="c-scale__thumb" style={regla.thumbStyle}></span>
+                            </div>
+                            <div class="c-scale__marks" aria-hidden="true">
+                                <template for:each={regla.marks} for:item="m">
+                                    <span key={m.n} class={m.css}>{m.n}</span>
+                                </template>
+                            </div>
+                            <p class="c-sr-only">Umbral de modo asistido: {regla.umbral} sobre 5.</p>
+                            <p class="c-help c-rule__desc">{regla.umbralTexto}</p>
+                        </div>
+                        <div class="c-rule">
+                            <h3 class="c-h3">Modelo de desarrollo</h3>
+                            <div class="c-readonly">
+                                <span>{regla.modeloDesarrollo}</span>
+                                <span class="c-mono c-small c-muted">{regla.modeloDesarrolloId}</span>
+                            </div>
+                            <p class="c-help">Diseño e implementación del pipeline autónomo.</p>
+                        </div>
+                        <div class="c-rule">
+                            <h3 class="c-h3">Modelo de triage</h3>
+                            <div class="c-readonly">
+                                <span>{regla.modeloTriage}</span>
+                                <span class="c-mono c-small c-muted">{regla.modeloTriageId}</span>
+                            </div>
+                            <p class="c-help">Triage del issue y agentes ligeros.</p>
+                        </div>
+                        <div class="c-rule">
+                            <h3 class="c-h3">Auto-escalado</h3>
+                            <div class="c-inline">
+                                <span class={regla.autoCss} aria-hidden="true"></span>
+                                <span>{regla.autoTexto}</span>
+                            </div>
+                            <p class="c-help">
+                                Desactivado: ningún bug ni mejora lanza el pipeline autónomo. Con gravedad crítica, el ticket va
+                                siempre a modo asistido.
+                            </p>
+                        </div>
+                        <div class="c-rule">
+                            <h3 class="c-h3">Advisor</h3>
+                            <div class="c-inline">
+                                <span class={regla.advisorCss} aria-hidden="true"></span>
+                                <span>{regla.advisorTexto}</span>
+                            </div>
+                            <p class="c-help">{regla.advisorAyuda}</p>
+                        </div>
+                    </section>
+                </template>
+                <template lwc:else>
+                    <section class="c-card">
+                        <div class="c-empty">
+                            <span class="c-empty__icon" aria-hidden="true">
+                                <svg class="c-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M21 12a9 9 0 11-2.64-6.36L21 8M21 3v5h-5"></path>
+                                </svg>
+                            </span>
+                            <p class="c-h3">Aún no hay reglas sincronizadas</p>
+                            <p class="c-help c-empty__text">
+                                <!-- Texto y <code> en la misma línea: el compilador LWC recorta los saltos de línea junto a etiquetas -->
+                                El workflow <code class="c-code">ayentic-config-sync</code> copia aquí <code class="c-code">{fichero}</code> cada vez que un cambio llega a main.
+                                Lánzalo a mano desde GitHub Actions (Run workflow) o fusiona una PR que toque el fichero.
+                            </p>
+                        </div>
+                    </section>
+                </template>
+            </template>
+
+            <!-- 3 · Integraciones -->
+            <template lwc:if={isIntegraciones}>
+                <section class="c-card c-card_padded" aria-labelledby="h-github">
+                    <div class="c-card__header">
+                        <div class="c-int__id">
+                            <span class="c-tile" aria-hidden="true"><img class="c-tile__logo" src={logoGitHub} alt="" /></span>
+                            <div>
+                                <h2 id="h-github" class="c-h3">GitHub</h2>
+                                <p class="c-help">Issues, pipeline de agentes y pull requests. Integración activa del pipeline.</p>
+                            </div>
+                        </div>
+                        <span class={github.badge}>{github.label}</span>
+                    </div>
+                    <dl class="c-facts">
+                        <div class="c-fact">
+                            <dt>Repositorio</dt>
+                            <dd>{repositorio}</dd>
+                        </div>
+                        <div class="c-fact">
+                            <dt>Label de intake</dt>
+                            <dd class="c-mono">{label}</dd>
+                        </div>
+                        <div class="c-fact">
+                            <dt>Credencial</dt>
+                            <dd>Named Credential GitHub_API</dd>
+                        </div>
+                        <div class="c-fact">
+                            <dt>Última prueba</dt>
+                            <dd>
+                                <template lwc:if={github.fecha}>
+                                    <lightning-relative-date-time value={github.fecha}></lightning-relative-date-time>
+                                </template>
+                                <template lwc:else>Nunca</template>
+                            </dd>
+                        </div>
+                    </dl>
+                    <div class="c-test">
+                        <button type="button" class="c-btn c-btn_outline" onclick={handleTest} disabled={testing}>{testLabel}</button>
+                        <template lwc:if={pulso}>
+                            <div class={pulsoCss} role="status">
+                                <img class="c-pulse__logo" src={logoSalesforce} alt="Salesforce" />
+                                <span class="c-pulse__track" aria-hidden="true"><span class="c-pulse__ball"></span></span>
+                                <img class="c-pulse__logo" src={logoGitHub} alt="GitHub" />
+                                <span class="c-sr-only">{pulsoTexto}</span>
+                            </div>
+                        </template>
+                    </div>
+                </section>
+
+                <div>
+                    <h2 class="c-h3">Disponibles</h2>
+                    <p class="c-help">
+                        Ayentic puede trabajar con el gestor que use el cliente. Sus credenciales irían en una Named Credential, nunca
+                        en registros.
+                    </p>
+                </div>
+                <ul class="c-int-grid">
+                    <template for:each={disponibles} for:item="i">
+                        <li key={i.name} class="c-card c-card_padded c-int">
+                            <div class="c-card__header">
+                                <div class="c-int__id">
+                                    <span class="c-tile" aria-hidden="true"><img class="c-tile__logo" src={i.logo} alt="" /></span>
+                                    <h3 class="c-h3">{i.name}</h3>
+                                </div>
+                                <span class="c-badge c-badge_plain">Disponible</span>
+                            </div>
+                            <p class="c-help">{i.desc}</p>
+                        </li>
+                    </template>
+                </ul>
+            </template>
+        </div>
+    </div>
+</template>

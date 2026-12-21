@@ -1,0 +1,260 @@
+@import 'c/ayenticStyles';
+
+.c-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 240px;
+    max-width: 100%;
+    margin-left: auto;
+    padding: 8px 14px;
+    box-sizing: border-box;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: var(--ay-muted);
+    color: var(--ay-muted-foreground);
+}
+.c-search:focus-within {
+    border-color: var(--ay-primary);
+    background: var(--ay-background);
+    box-shadow: var(--ay-ring);
+}
+.c-search__input {
+    width: 100%;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--ay-foreground);
+    font: inherit;
+}
+.c-search__input::placeholder {
+    color: var(--ay-muted-foreground);
+}
+
+/* Tabla de tickets + detalle, en dos columnas si caben */
+.c-split {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 20px;
+}
+.c-list {
+    flex: 1 1 500px;
+    overflow: hidden;
+}
+.c-detail {
+    flex: 1 1 380px;
+}
+.c-list__header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--ay-border-soft);
+}
+.c-select_sm {
+    width: auto;
+    padding-top: 5px;
+    padding-bottom: 5px;
+    font-size: 13px;
+}
+.c-col-id {
+    width: 104px;
+}
+.c-table .c-mono {
+    white-space: nowrap;
+}
+.c-col-status {
+    width: 210px;
+}
+.c-row {
+    cursor: pointer;
+}
+.c-row:hover,
+.c-row_selected {
+    background: var(--ay-muted-soft);
+}
+.c-row_selected td:first-child {
+    box-shadow: inset 3px 0 0 var(--ay-primary);
+}
+.c-row-title {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ay-foreground);
+    font: inherit;
+    font-weight: 700;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+.c-row-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    color: var(--ay-muted-foreground);
+    font-size: 12px;
+}
+.c-more {
+    padding: 8px;
+    border-top: 1px solid var(--ay-border-soft);
+    text-align: center;
+}
+.c-empty__action {
+    margin-top: 8px;
+}
+
+/* Detalle */
+.c-detail__eyebrow {
+    margin: 0;
+}
+.c-detail__title {
+    margin-top: 6px;
+}
+.c-close {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 14px;
+    background: var(--ay-muted);
+}
+
+/* Formulario */
+.c-choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: 8px;
+}
+.c-choice {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px 14px;
+    border: 2px solid var(--ay-border);
+    border-radius: 14px;
+    background: var(--ay-background);
+    color: var(--ay-foreground);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.c-choice:hover {
+    border-color: #c9cae0;
+}
+.c-choice[aria-pressed='true'] {
+    border-color: var(--ay-primary);
+    background: var(--ay-primary-soft);
+}
+.c-choice__title {
+    font-weight: 700;
+}
+.c-fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+.c-fieldset legend {
+    padding: 0;
+    margin-bottom: 8px;
+}
+.c-repro {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.c-repro__step {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.c-repro__num {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--ay-primary-soft);
+    color: var(--ay-primary);
+    font-size: 12px;
+    font-weight: 800;
+}
+.c-affected {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px;
+}
+.c-affected__object {
+    flex: 1 1 8rem;
+}
+.c-affected__record {
+    flex: 2 1 12rem;
+}
+/* lightning-record-picker mide 32px: se centra en la altura de .c-select (38px) para alinear etiquetas y bordes */
+.c-picker {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 38px;
+}
+.c-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.c-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    padding: 3px 4px 3px 12px;
+    border-radius: 999px;
+    background: var(--ay-primary-soft);
+    color: var(--ay-primary);
+    font-size: 12px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+.c-chip__remove {
+    display: inline-flex;
+    padding: 3px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ay-primary);
+    cursor: pointer;
+}
+.c-chip__remove:hover {
+    background: var(--ay-background);
+}
+.c-chip__remove:focus-visible {
+    outline: 2px solid var(--ay-primary);
+    outline-offset: 1px;
+}
+.c-file-row {
+    align-items: center;
+}
+.c-form-footer {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 16px;
+    border-top: 1px solid var(--ay-border-soft);
+}
+
+/* Cabecera del formulario: título y botón Autorrellenar */
+.c-form-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }

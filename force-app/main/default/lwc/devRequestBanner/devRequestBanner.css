@@ -1,0 +1,23 @@
+@import 'c/ayenticStyles';
+
+.c-banner__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+.c-banner__titles {
+    flex: 1 1 18rem;
+    min-width: 0;
+}
+.c-banner__eyebrow {
+    margin: 0;
+}
+.c-banner__title {
+    margin-top: 6px;
+    font-size: 20px;
+}
+.c-banner__aside {
+    align-items: center;
+}
