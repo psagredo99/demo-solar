@@ -86,19 +86,18 @@ reutiliza en la siguiente ejecución y caduca sola):
     observado en una línea>`; y al terminar todo, `🏁 FIN`. Escríbelo en el momento, no al final.
 
 **Seguimiento en vivo (tú, mientras corre el agente).** Lanza el agente en segundo plano y, antes de esperarlo,
-arma un `Monitor` (`timeout_ms: 1800000`, descripción `progreso /run-test-plan`) que emita cada línea nueva:
+arma un `Monitor` (`timeout_ms: 1800000`, descripción `run-test-plan`; `<n>` = número de casos) que emita cada línea nueva:
 
 ```bash
-f="<run>/progreso.log"; n=0; while :; do if [ -f "$f" ]; then m=$(wc -l <"$f"); if [ "$m" -gt "$n" ]; then c=$(sed -n "$((n+1)),${m}p" "$f"); echo "$c"; n=$m; echo "$c" | grep -q "^🏁" && exit 0; fi; fi; sleep 1; done
+N=<n>; f="<run>/progreso.log"; n=0; k=0; while :; do if [ -f "$f" ]; then m=$(wc -l <"$f"); if [ "$m" -gt "$n" ]; then c=$(sed -n "$((n+1)),${m}p" "$f"); n=$m; while IFS= read -r l; do case "$l" in "▶"*) k=$((k+1));; esac; case "$l" in "🏁"*) echo "🏁 fin de la ejecución"; exit 0;; *) echo "[$k/$N] $l";; esac; done <<<"$c"; fi; fi; sleep 1; done
 ```
 
-Tu salida durante la ejecución es solo este seguimiento, sin más texto:
+El Monitor ya enseña cada línea al usuario, con contador (`[2/5] ✅ CP-003 · OK · …`). **No repitas ni
+comentes sus eventos**: si te despierta uno, termina el turno sin escribir nada. Tu único texto mientras corre:
 
-- Al lanzar, la cabecera y la lista de casos pendientes:
-  `🧪 /run-test-plan · <n> casos · <alias org> · PLAN-<AAAAMMDD-HHMM>` y debajo `⏳ CP-007 · <título>` por caso.
-- Por cada evento, una línea con contador: `[2/5] ▶ CP-003 · Dirección válida` · `[2/5] ✅ CP-003 · OK · <lo observado>`.
+- Al lanzar, la lista de casos pendientes: `🧪 <n> casos` y debajo `⏳ CP-007 · <título>` por caso.
 - Si pasan 3 minutos sin eventos, o el agente acaba sin `🏁`: `⚠️ sin progreso desde CP-0xx` y lo que sepas.
-- Al acabar: `Resultado: ✅ <n> · ❌ <n> · ⚠️ <n> · 👤 <n> · <mm:ss>`, y sigue con §4.
+- Al acabar, sigue con §4 sin escribir nada hasta el panel final.
 
 ## 4. Cerrar
 
