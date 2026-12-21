@@ -14,6 +14,7 @@ actualizado: 2026-12-21
 | Ticket | Descripción | Estado |
 |---|---|---|
 | CS-01 | Calculadora en 4 pasos con resultado (PVGIS) y alta de oportunidad al pedir presupuesto | Hecho |
+| DR-0000 | Error al pedir presupuesto con comunicaciones comerciales aceptadas ([[DR-0000 Error presupuesto con consentimiento comercial]]) | Hecho |
 
 ## Frentes
 - [[Calculadora Solar]] — estado, decisiones y dudas abiertas
