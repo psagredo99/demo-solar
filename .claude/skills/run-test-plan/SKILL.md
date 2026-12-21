@@ -22,6 +22,10 @@ El navegador lo maneja un agente; tú no lees capturas salvo para comprobar la e
 Rutas: `<skill>` = esta carpeta; `<plugin>` = la ruta del plugin sf-ui-skills de `proyecto.md`; `<run>` =
 `.sf-ui/resultados/evidencias/PLAN-<AAAAMMDD-HHMM>/`.
 
+**Salida estandarizada.** Al usuario solo le llegan tres cosas: la cabecera y el seguimiento de §3 y el panel
+final de §4.6. La preparación, el reparto y el cierre van sin comentarios. La única excepción es un error que
+impida seguir: una línea `⛔ <qué falla> · <qué hacer>` y paras.
+
 ## 1. Preparación (sin preguntar si todo está)
 
 **Sesión primero.** Lo primero de todo, antes de leer nada, abre en segundo plano la sesión de cada rol con la
@@ -106,8 +110,28 @@ Tu salida durante la ejecución es solo este seguimiento, sin más texto:
 5. **Abre el Excel ejecutado** en la aplicación por defecto, sin esperar a que se cierre: en Windows
    `powershell -NoProfile -Command "Invoke-Item '<ruta del Excel>'"`; en macOS `open`; en Linux `xdg-open`.
    En CI (`CI=true`) no se abre.
-6. Al usuario, en una tabla: caso → resultado → captura principal; los KO con el defecto y el fix que propone el
-   agente (sin aplicarlo); los MANUAL con lo que hay que mirar; y las rutas completas del Excel ejecutado y del
-   Word. Si hay un KO, ofrece registrarlo como **incidencia en la pestaña *Tickets*** de la org (`/lightning/n/Tickets`,
-   tipo Incidencia, «Autorrellenar» o el texto del KO: título, pasos del caso, resultado esperado y la simulación
-   afectada). El ticket abre el issue y lanza el pipeline de agentes. No abras el issue directamente en GitHub.
+6. **Panel final**: tu único mensaje al acabar, con este formato exacto y nada más (ni introducción, ni
+   comentarios, ni preguntas). Las filas, en el orden de ejecución; «Resultado» es lo observado en una línea.
+
+   ```
+   🏁 /run-test-plan · <n> casos · <alias org> · PLAN-<AAAAMMDD-HHMM> · <mm:ss>
+
+   | # | Caso | Estado | Resultado | Captura |
+   |---|---|---|---|---|
+   | 1 | CP-007 · <título> | ✅ OK | <lo observado> | cp007-….png |
+   | 5 | CP-071 · <título> | ❌ KO | <lo observado> | cp071-….png |
+
+   Resultado: ✅ <n> · ❌ <n> · ⚠️ <n> · 👤 <n>
+
+   ❌ CP-071 · <defecto en una línea> · Fix propuesto: <una línea, sin aplicarlo>
+   👤 CP-0xx · <qué hay que comprobar a mano>
+
+   📊 Excel: <ruta completa>
+   📄 Word: <ruta completa>
+
+   ➡️ Siguiente: registrar CP-071 en la org → App Launcher → Tickets → Incidencia → Autorrellenar → Crear ticket
+   ```
+
+   Las líneas ❌ y 👤 solo si hay casos así; la de «Siguiente» solo si hay un KO (si no, `➡️ Siguiente: nada
+   pendiente`). No registres el ticket tú ni abras el issue en GitHub: el ticket lo crea la persona en la org y
+   eso lanza el pipeline.
