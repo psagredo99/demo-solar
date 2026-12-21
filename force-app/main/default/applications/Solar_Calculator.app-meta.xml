@@ -17,7 +17,5 @@
     <tabs>standard-Opportunity</tabs>
     <tabs>standard-Account</tabs>
     <tabs>standard-Contact</tabs>
-    <tabs>Tickets</tabs>
-    <tabs>Configuracion_IA</tabs>
     <uiType>Lightning</uiType>
 </CustomApplication>

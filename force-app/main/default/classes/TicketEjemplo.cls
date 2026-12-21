@@ -1,6 +1,7 @@
 /**
  * Ticket de ejemplo con datos reales de la org, para rellenar el formulario de la pestaña Tickets en las demos
- * (botón Autorrellenar). Parte de la última simulación solar. No crea nada: solo devuelve el formulario relleno.
+ * (botón Autorrellenar). Demo guiada: la incidencia es siempre la del KO de CP-071 del plan de pruebas, sobre la
+ * última simulación que se quedó sin oportunidad. No crea nada: solo devuelve el formulario relleno.
  * ponytail: casos fijos en código; pasarlos a Custom Metadata si preventa quiere editarlos sin desplegar.
  */
 public with sharing class TicketEjemplo {
@@ -9,30 +10,36 @@ public with sharing class TicketEjemplo {
      * @return formulario relleno o null si la org no tiene simulaciones
      */
     public static TicketController.TicketInput crear(String tipo) {
-        List<Simulacion_Solar__c> sims = [
-            SELECT Id, Name, Municipio__c, Oportunidad__c, Oportunidad__r.Name
-            FROM Simulacion_Solar__c
-            WITH USER_MODE
-            ORDER BY CreatedDate DESC
-            LIMIT 1
-        ];
+        Boolean esIncidencia = tipo != 'Mejora';
+        // La incidencia parte de la simulación del KO (sin oportunidad); la mejora, de la última con oportunidad
+        List<Simulacion_Solar__c> sims = esIncidencia
+            ? [SELECT Id, Name, Municipio__c, Calle__c, Numero__c, Oportunidad__c, Oportunidad__r.Name
+               FROM Simulacion_Solar__c WHERE Oportunidad__c = null WITH USER_MODE ORDER BY CreatedDate DESC LIMIT 1]
+            : [SELECT Id, Name, Municipio__c, Calle__c, Numero__c, Oportunidad__c, Oportunidad__r.Name
+               FROM Simulacion_Solar__c WITH USER_MODE ORDER BY CreatedDate DESC LIMIT 1];
         if (sims.isEmpty()) {
             return null;
         }
-        return tipo == 'Mejora' ? mejora(sims[0]) : incidencia(sims[0]);
+        return esIncidencia ? incidencia(sims[0]) : mejora(sims[0]);
     }
 
     private static TicketController.TicketInput incidencia(Simulacion_Solar__c s) {
+        String vivienda = String.isBlank(s.Calle__c)
+            ? 'la vivienda de la simulación'
+            : 'la vivienda de ' + s.Calle__c + (String.isBlank(s.Numero__c) ? '' : ' ' + s.Numero__c) + ', ' + s.Municipio__c;
         return ticket('Incidencia',
-            'Error al solicitar presupuesto desde la Calculadora Solar',
-            'Al pulsar «Enviar solicitud» en el presupuesto de una simulación en ' + s.Municipio__c +
-                ' sale un error y no se registra la oportunidad. Me ha pasado con la simulación ' + s.Name + '.',
+            'Error al pedir presupuesto si acepto las comunicaciones comerciales',
+            'Al ejecutar el plan de pruebas (CP-071 · Consentimiento comercial opcional), la solicitud de presupuesto falla ' +
+                'si se marca «Acepto recibir comunicaciones comerciales»: sale «Se ha producido un error inesperado: ' +
+                'Attempt to de-reference a null object» y no se crea la oportunidad. Sin marcar la casilla funciona. ' +
+                'Simulación afectada: ' + s.Name + ' (' + s.Municipio__c + ').',
             new List<String>{
-                'Abrir la pestaña Calculadora Solar',
-                'Simular una vivienda y pulsar Calcular',
-                'Pulsar «Solicitar presupuesto», rellenar los datos y enviar'
+                'Simular en la Calculadora Solar ' + vivienda + ' y pulsar Calcular',
+                'Pulsar «Solicitar presupuesto», rellenar los datos y aceptar la privacidad',
+                'Marcar «Acepto recibir comunicaciones comerciales» y pulsar «Enviar solicitud»'
             },
-            'Que se registre la solicitud y se cree la oportunidad.', null,
+            'Que la solicitud se registre igual que sin la casilla: oportunidad creada y el consentimiento guardado en el contacto.',
+            null,
             new List<TicketController.AffectedRecord>{ afectado('Simulacion_Solar__c', 'Simulación Solar', s.Id, s.Name) });
     }
 
