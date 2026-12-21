@@ -4,7 +4,7 @@
     <protected>false</protected>
     <values>
         <field>Repo_Owner__c</field>
-        <value xsi:type="xsd:string">PENDIENTE</value>
+        <value xsi:type="xsd:string">psagredo99</value>
     </values>
     <values>
         <field>Repo_Name__c</field>
