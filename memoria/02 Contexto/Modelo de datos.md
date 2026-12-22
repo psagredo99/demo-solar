@@ -10,7 +10,7 @@ actualizado: 2026-12-21
 3. **Inclinación y orientación**: tarjetas de inclinación y deslizador de orientación (−180° a 180°, 0 = sur).
 4. **Consumo**: anual conocido (500 a 50.000 kWh) o estimado por personas del hogar; franja horaria de presencia.
 5. **Calcular** → `SolarCalculatorService.calculateAndSave`: producción con PVGIS (`SolarPvgisService`; si no responde, estimación media), paneles, kWp, ahorro, retorno, autoconsumo e impacto. Guarda la `Simulacion_Solar__c`.
-6. **Solicitar presupuesto** → `SolarQuoteService.requestQuote`: valida nombre, apellidos, email, teléfono español y privacidad; reutiliza el contacto con el mismo email o crea Cuenta + Contacto; crea la **Oportunidad** (etapa y días de cierre de la configuración, origen Web) con rol de contacto principal; la simulación pasa a *Presupuesto solicitado* y queda enlazada.
+6. **Solicitar presupuesto** → `SolarQuoteService.requestQuote`: valida nombre, apellidos, email, teléfono español y privacidad; reutiliza el contacto con el mismo email o crea Cuenta + Contacto; crea la **Oportunidad** (etapa y días de cierre de la configuración, origen Web) con rol de contacto principal; la simulación pasa a *Presupuesto solicitado* y queda enlazada. Si se aceptan comunicaciones comerciales, el contacto guarda la fecha y hora del consentimiento, siempre del servidor (`QuoteRequest.marketingAcceptedAt` está obsoleta).
 
 ## Objetos
 | Objeto | Para qué | Campos clave |

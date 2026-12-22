@@ -16,10 +16,20 @@ public with sharing class SolarQuoteService {
         public String phone;
         public Boolean privacyAccepted;
         public Boolean marketingAccepted;
-        /** Momento en que el cliente aceptó las comunicaciones comerciales (prueba del consentimiento). */
+        /**
+         * Obsoleta: se mantiene solo por compatibilidad de deserialización y no se usa.
+         * La fecha del consentimiento la fija el servidor en requestQuote (DR-0006).
+         */
         public Datetime marketingAcceptedAt;
     }
 
+    /**
+     * Registra la solicitud de presupuesto de una simulación. Si el cliente acepta comunicaciones
+     * comerciales, la fecha del consentimiento es siempre la del servidor.
+     * @param simulationId Id de la simulación
+     * @param req datos de contacto y consentimientos del cliente
+     * @return Id de la oportunidad creada
+     */
     public static Id requestQuote(Id simulationId, QuoteRequest req) {
         validate(req);
         Simulacion_Solar__c sim = loadSimulation(simulationId);
@@ -56,9 +66,9 @@ public with sharing class SolarQuoteService {
                 insertRecord(contact, dml);
             }
             if (req.marketingAccepted == true) {
-                // Prueba del consentimiento comercial: queda en el contacto con su fecha y hora
+                // Prueba del consentimiento comercial: fecha y hora del servidor, no la del cliente (DR-0006)
                 contact.Description = 'Consentimiento comercial aceptado el ' +
-                    req.marketingAcceptedAt.format('dd/MM/yyyy HH:mm') + ' (Calculadora Solar)';
+                    Datetime.now().format('dd/MM/yyyy HH:mm') + ' (Calculadora Solar)';
                 Database.update(contact, AccessLevel.USER_MODE);
             }
 

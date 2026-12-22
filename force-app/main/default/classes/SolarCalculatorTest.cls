@@ -425,4 +425,78 @@ private class SolarCalculatorTest {
         Assert.isTrue(coruna.annualPerKwp < south.annualPerKwp);
         Assert.areEqual(12, south.monthlyPerKwp.size());
     }
+
+    private static String quoteJsonMarketing(String email, Boolean marketing) {
+        SolarQuoteService.QuoteRequest q = (SolarQuoteService.QuoteRequest) JSON.deserialize(
+            quoteJson(email),
+            SolarQuoteService.QuoteRequest.class
+        );
+        q.marketingAccepted = marketing;
+        q.marketingAcceptedAt = null;
+        return JSON.serialize(q);
+    }
+
+    @IsTest
+    static void quoteWithMarketingAndNoClientDateStampsServerDate() {
+        mock(1666.9);
+        SolarCalculatorService.CalculationResult r = calc(input(40, 4000));
+        Test.startTest();
+        Id oppId = SolarCalculatorController.requestQuote(r.simulationId, quoteJsonMarketing('dr6@example.com', true));
+        Test.stopTest();
+
+        Assert.isNotNull(oppId, 'Sin marketingAcceptedAt la solicitud debe crear la oportunidad en vez de fallar');
+        Simulacion_Solar__c sim = [SELECT Estado__c, Oportunidad__c, Contacto__c FROM Simulacion_Solar__c WHERE Id = :r.simulationId];
+        Assert.areEqual(SolarCalculatorService.STATUS_QUOTE, sim.Estado__c, 'La simulación debe pasar a presupuesto solicitado');
+        Assert.areEqual(oppId, sim.Oportunidad__c, 'La simulación debe quedar enlazada a la oportunidad');
+        String description = [SELECT Description FROM Contact WHERE Id = :sim.Contacto__c].Description;
+        Assert.isNotNull(description, 'El contacto debe guardar la prueba del consentimiento');
+        Assert.isTrue(
+            description.startsWith('Consentimiento comercial aceptado el'),
+            'La descripción debe empezar por el texto de consentimiento: ' + description
+        );
+        Assert.isTrue(
+            description.endsWith('(Calculadora Solar)'),
+            'La descripción debe acabar con el origen del consentimiento: ' + description
+        );
+    }
+
+    @IsTest
+    static void quoteIgnoresClientConsentDate() {
+        mock(1666.9);
+        SolarCalculatorService.CalculationResult r = calc(input(40, 4000));
+        Map<String, Object> body = (Map<String, Object>) JSON.deserializeUntyped(quoteJsonMarketing('dr6b@example.com', true));
+        body.put('marketingAcceptedAt', '2001-01-01T00:00:00.000Z');
+        Test.startTest();
+        SolarCalculatorController.requestQuote(r.simulationId, JSON.serialize(body));
+        Test.stopTest();
+
+        String description = [SELECT Description FROM Contact WHERE Email = 'dr6b@example.com'].Description;
+        Assert.isFalse(description.contains('01/01/2001'), 'La fecha enviada por el cliente no debe usarse: ' + description);
+        Assert.isTrue(
+            description.contains(Datetime.now().format('dd/MM/yyyy')),
+            'La fecha del consentimiento debe ser la del servidor: ' + description
+        );
+    }
+
+    @IsTest
+    static void quoteWithoutMarketingCreatesOpportunityWithoutConsentText() {
+        mock(1666.9);
+        SolarCalculatorService.CalculationResult r = calc(input(40, 4000));
+        Test.startTest();
+        Id oppId = SolarCalculatorController.requestQuote(r.simulationId, quoteJsonMarketing('dr6c@example.com', false));
+        Test.stopTest();
+
+        Opportunity opp = [SELECT Description FROM Opportunity WHERE Id = :oppId];
+        Assert.isTrue(opp.Description.contains('Acepta comunicaciones comerciales: No'), 'La oportunidad debe reflejar que no hay consentimiento');
+        String description = [SELECT Description FROM Contact WHERE Email = 'dr6c@example.com'].Description;
+        Assert.isTrue(
+            String.isBlank(description) || !description.contains('Consentimiento comercial'),
+            'Sin consentimiento el contacto no debe llevar el texto de consentimiento'
+        );
+        Assert.areEqual(
+            SolarCalculatorService.STATUS_QUOTE,
+            [SELECT Estado__c FROM Simulacion_Solar__c WHERE Id = :r.simulationId].Estado__c,
+            'La simulación debe pasar a presupuesto solicitado'
+        );
+    }
 }

@@ -2,7 +2,7 @@
 tipo: frente
 area: Calculadora Solar
 estado: activo
-actualizado: 2026-12-21
+actualizado: 2026-12-22
 ---
 # Frente · Calculadora Solar
 
@@ -17,6 +17,7 @@ actualizado: 2026-12-21
 - **2026-12-21** · Los tickets de los usuarios entran por la pestaña *Tickets* y los procesa el pipeline Ayentic: el triage se apoya en esta memoria y la documentación de cada ticket es su nota en `03 Tareas`.
 - **2026-12-21** · Las reglas del pipeline viven en GitHub (`.github/ayentic.json`) y se cambian por PR; Salesforce muestra un espejo de solo lectura.
 - **2026-12-21** · El plan de pruebas se ejecuta con `/run-test-plan` (navegador con capturas) y el resultado se vuelca en una copia del Excel; un KO se registra como incidencia en *Tickets*.
+- **2026-12-22** · La fecha del consentimiento comercial se fija siempre en servidor (`Datetime.now()`) en `SolarQuoteService.requestQuote`; `QuoteRequest.marketingAcceptedAt` queda obsoleta, solo por compatibilidad. Ver [[DR-0006 Error al pedir presupuesto con comunicaciones comerciales]].
 
 ## Dudas abiertas
 - El plan de pruebas fija el consumo entre 100 y 100.000 kWh; la calculadora usa 500 a 50.000.
