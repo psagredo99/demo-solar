@@ -35,7 +35,7 @@ Notas relacionadas: [[Modelo de datos]], [[Calculadora Solar]], [[Glosario]].
 - Sin cambios de metadatos ni de permisos.
 
 ## Resultado
-Rama `feature/DR-0002-npe-consentimiento`. PR: pendiente de abrir. Issue de origen: #5 · ticket DR-0002.
+Rama `feature/DR-0002-npe-consentimiento`. PR: #7. Issue de origen: #5 · ticket DR-0002.
 
 **Componentes**
 - `SolarQuoteService.requestQuote`: usa `marketingAcceptedAt` o, si es nulo, `Datetime.now()`; ApexDoc añadido.
