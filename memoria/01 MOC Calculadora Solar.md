@@ -14,6 +14,7 @@ actualizado: 2026-12-21
 | Ticket | Descripción | Estado |
 |---|---|---|
 | CS-01 | Calculadora en 4 pasos con resultado (PVGIS) y alta de oportunidad al pedir presupuesto | Hecho |
+| DR-0002 | [[DR-0002 Error presupuesto con comunicaciones comerciales]] — NPE al pedir presupuesto con comunicaciones comerciales | Hecho |
 
 ## Frentes
 - [[Calculadora Solar]] — estado, decisiones y dudas abiertas
