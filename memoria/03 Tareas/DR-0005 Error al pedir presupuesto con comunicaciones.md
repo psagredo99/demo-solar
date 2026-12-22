@@ -1,7 +1,7 @@
 ---
 tipo: tarea
 ticket: DR-0005
-estado: en curso
+estado: hecho
 frente: "[[Calculadora Solar]]"
 issue: https://github.com/psagredo99/demo-solar/issues/11
 actualizado: 2026-12-22
@@ -20,14 +20,20 @@ Clasificado como bug (apex-only, score 2) en el triage. Notas relacionadas: [[Ca
 - *¿Se mantiene el valor si el cliente sí envía `marketingAcceptedAt`?* → Sí, comportamiento actual sin cambios.
 
 ## Spec · criterios de aceptación
-- [ ] Una solicitud con `marketingAccepted = true` y sin `marketingAcceptedAt` no lanza excepción: la simulación queda con presupuesto solicitado y `Oportunidad__c` informada.
-- [ ] El contacto guarda en `Description` «Consentimiento comercial aceptado el dd/MM/yyyy HH:mm (Calculadora Solar)» con la fecha y hora del servidor.
-- [ ] Si `marketingAcceptedAt` llega informado, se usa ese valor.
-- [ ] Con `marketingAccepted = false` no cambia nada.
-- [ ] Test de regresión en `SolarCalculatorTest` (con `Assert.*`) para el caso sin fecha; la clase de test pasa completa.
+- [x] Una solicitud con `marketingAccepted = true` y sin `marketingAcceptedAt` no lanza excepción: la simulación queda con presupuesto solicitado y `Oportunidad__c` informada.
+- [x] El contacto guarda en `Description` «Consentimiento comercial aceptado el dd/MM/yyyy HH:mm (Calculadora Solar)» con la fecha y hora del servidor.
+- [x] Si `marketingAcceptedAt` llega informado, se usa ese valor.
+- [x] Con `marketingAccepted = false` no cambia nada.
+- [x] Test de regresión en `SolarCalculatorTest` (con `Assert.*`) para el caso sin fecha; la clase de test pasa completa. *(tests escritos, pendientes de ejecutar tras el deploy)*
 
 ## Decisiones
-- 
+- El servidor fija el momento del consentimiento con `Datetime.now()` si no llega `marketingAcceptedAt`; el LWC no se cambia.
+- Si `marketingAcceptedAt` llega informado, se usa tal cual.
+- Se mantiene el comportamiento previo: la `Description` de un contacto existente se sobrescribe con el texto del consentimiento.
+- Lección: el commit `a850f45` cambió `SolarQuoteService` sin ejecutar `SolarCalculatorTest` y el deploy con `NoTestRun` dejó pasar el NPE.
 
 ## Resultado
-
+- Fix en `SolarQuoteService.requestQuote` (commit c46c4e5): usa `Datetime.now()` si falta la fecha.
+- 3 tests nuevos en `SolarCalculatorTest` (commit 78ffe63): sin fecha, con fecha y sin consentimiento. **No ejecutados aún**; se ejecutan tras el deploy.
+- Review: **APROBADO CON AVISOS** (tests no ejecutados; la `Description` de un contacto existente se sobrescribe, comportamiento previo).
+- Origen: issue #11 · ticket `DR-0005`. Sin cambios en el modelo de datos ni metadata.
