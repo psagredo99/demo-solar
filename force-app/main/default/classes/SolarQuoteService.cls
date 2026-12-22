@@ -56,9 +56,11 @@ public with sharing class SolarQuoteService {
                 insertRecord(contact, dml);
             }
             if (req.marketingAccepted == true) {
-                // Prueba del consentimiento comercial: queda en el contacto con su fecha y hora
+                // Prueba del consentimiento comercial: queda en el contacto con su fecha y hora.
+                // El LWC no envía la fecha: si no llega, el momento del consentimiento es el del servidor.
+                Datetime acceptedAt = req.marketingAcceptedAt != null ? req.marketingAcceptedAt : Datetime.now();
                 contact.Description = 'Consentimiento comercial aceptado el ' +
-                    req.marketingAcceptedAt.format('dd/MM/yyyy HH:mm') + ' (Calculadora Solar)';
+                    acceptedAt.format('dd/MM/yyyy HH:mm') + ' (Calculadora Solar)';
                 Database.update(contact, AccessLevel.USER_MODE);
             }
 
