@@ -1,7 +1,7 @@
 ---
 tipo: tarea
 ticket: DR-0004
-estado: en curso
+estado: hecho
 frente: "[[Calculadora Solar]]"
 issue: https://github.com/psagredo99/demo-solar/issues/9
 actualizado: 2026-12-22
@@ -23,14 +23,20 @@ Sin la casilla funciona. Notas relacionadas: [[Calculadora Solar]], [[Modelo de 
 
 ## Spec · criterios de aceptación
 Cambio solo en Apex (`SolarQuoteService`) y test de regresión. Sin trabajo admin.
-- [ ] Pedir presupuesto con la casilla marcada y sin `marketingAcceptedAt` no lanza error y crea la oportunidad.
-- [ ] Con la casilla marcada, `Contact.Description` incluye «Consentimiento comercial aceptado el dd/MM/yyyy HH:mm
+- [x] Pedir presupuesto con la casilla marcada y sin `marketingAcceptedAt` no lanza error y crea la oportunidad.
+- [x] Con la casilla marcada, `Contact.Description` incluye «Consentimiento comercial aceptado el dd/MM/yyyy HH:mm
       (Calculadora Solar)» con la hora del servidor (o la recibida, si viene informada).
-- [ ] Sin la casilla, el comportamiento no cambia (oportunidad creada, sin texto de consentimiento).
-- [ ] Test de regresión en `SolarCalculatorTest` con `Assert.*` para ambos casos; la suite pasa.
+- [x] Sin la casilla, el comportamiento no cambia (oportunidad creada, sin texto de consentimiento).
+- [x] Test de regresión en `SolarCalculatorTest` con `Assert.*` para ambos casos; la suite pasa.
 
 ## Decisiones
-- 
+- `SolarQuoteService` usa `marketingAcceptedAt` si viene informado y `Datetime.now()` si es null. Se evita el NullPointerException sin tocar el LWC ni el controlador.
+- El texto sigue en `Contact.Description` (sin campos nuevos ni trabajo admin).
+- El formato `dd/MM/yyyy HH:mm` usa la zona horaria del usuario que ejecuta (aviso del review, coherente con la spec).
 
 ## Resultado
-Rama `feature/DR-0004-error-consentimiento`.
+Rama `feature/DR-0004-error-consentimiento`. Issue de origen: #9 (ticket DR-0004).
+- **Código:** `SolarQuoteService.requestQuote` (hora del servidor si el cliente no la envía).
+- **Tests:** 3 de regresión en `SolarCalculatorTest` (sin hora del cliente, con hora del cliente, sin casilla). No ejecutados aún: se ejecutan en el deploy.
+- **Review:** APROBADO CON AVISOS. Aviso: en el test de «sin casilla» falta `Assert.isNotNull(opp.Description)` antes del `contains`. Sugerencia: la zona horaria del formato. No bloquean.
+

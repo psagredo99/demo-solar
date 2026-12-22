@@ -13,6 +13,7 @@ actualizado: 2026-12-21
 - **2026-12-21** · Los parámetros de negocio (paneles, precios, consumos por personas, etapa de la oportunidad, URLs de servicios) van en `Calculadora_Solar_Config__mdt`; el código los lee con `SolarConfig`.
 - **2026-12-21** · Pedir presupuesto reutiliza el contacto con el mismo email; si no existe, crea cuenta y contacto. Una simulación solo admite una solicitud.
 - **2026-12-21** · Las comunicaciones comerciales son opcionales: con o sin ellas la solicitud de presupuesto se registra igual. Si el cliente las acepta, el contacto guarda la fecha y hora del consentimiento (prueba ante una reclamación).
+- **2026-12-22** · La hora del consentimiento comercial la pone el servidor si el cliente no la envía; si viene informada, se respeta ([[DR-0004 Error presupuesto con comunicaciones]]).
 - **2026-12-21** · Si PVGIS no responde, la producción se estima con valores medios y la simulación lo indica (`Fuente_Datos__c` = Estimación media).
 - **2026-12-21** · Los tickets de los usuarios entran por la pestaña *Tickets* y los procesa el pipeline Ayentic: el triage se apoya en esta memoria y la documentación de cada ticket es su nota en `03 Tareas`.
 - **2026-12-21** · Las reglas del pipeline viven en GitHub (`.github/ayentic.json`) y se cambian por PR; Salesforce muestra un espejo de solo lectura.
