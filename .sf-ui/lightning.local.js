@@ -24,6 +24,15 @@
 // marcador de la dirección. Qué hacer: `ui.marcarTejado(page)`, que hace clic alrededor del marcador real.
 // El marcador no es interactivo: como marca de captura da «tapada»; no lo marques, se ve igual.
 
+// ── Evidencia de un bug o de su arreglo: entrada + resultado, siempre con marcas ──
+// Síntoma: la evidencia solo enseña la pantalla de resultados y no demuestra nada del defecto. Qué hacer, por criterio:
+//   1) captura de la ENTRADA que provocaba el error, antes de enviar, con marca sobre ella (con presupuesto():
+//      antesDeEnviar → marcar modal.getByText('Acepto recibir comunicaciones comerciales', { exact: true }) y el botón
+//      «Enviar solicitud»);
+//   2) captura del RESULTADO justo al enviar, con marca sobre `aviso` (mensaje de éxito o de error);
+//   3) si el criterio habla de registros, captura de la ficha (oportunidad o contacto) con el dato que lo prueba.
+// Una captura sin marcas, o que no enseña la condición del defecto, no vale como evidencia.
+
 // ── Casillas del modal de presupuesto ──
 // Síntoma: check() «did not change its state». Causa: lightning-input checkbox. Qué hacer: clic en el texto
 // de su etiqueta («Acepto la política de privacidad») y expect(...).toBeChecked().
@@ -49,6 +58,10 @@
 // Síntoma: CS_Consentimiento_Comercial__c no existe. Causa: el consentimiento va en Opportunity.Description
 // («Acepta comunicaciones comerciales: Sí/No») y en Contact.Description. Qué hacer: comprobar esos textos por API.
 
+// ── Marca de captura en la Descripción de la oportunidad ──
+// Síntoma: «la marca 1 está tapada» al marcar un texto de la pestaña Detalles. Causa: cabecera fija de la ficha.
+// Qué hacer: scrollIntoView({ block: "center" }) sobre el texto y capturar sin marcas.
+
 module.exports = {
   calc: (page) => page.getByRole("region", { name: "Calculadora solar" }),
 
@@ -73,7 +86,7 @@ module.exports = {
   //   await ui.recorrido.tejado(page)                       → «Superficie: N m²» (paso 2, Continuar habilitado)
   //   await ui.recorrido.consumo(page, 4200)                → en el paso 4 con el consumo puesto (sin calcular)
   //   await ui.recorrido.calcular(page)                     → pantalla de resultado
-  //   await ui.recorrido.presupuesto(page, datos)           → { ok, mensaje } con el modal relleno y enviado
+  //   await ui.recorrido.presupuesto(page, datos)           → { ok, mensaje, aviso } (datos.antesDeEnviar: captura de la entrada)
   //   await ui.recorrido.nuevaSimulacion(page)              → vuelta al paso 1, confirmando el diálogo
   // datos = { nombre, apellidos, email, telefono, comerciales: true|false }
   recorrido: {
@@ -124,7 +137,10 @@ module.exports = {
       await calc.getByRole("heading", { name: "Tu instalación solar" }).waitFor({ timeout: 90_000 });
     },
 
-    async presupuesto(page, { nombre, apellidos, email, telefono, comerciales = false }) {
+    // antesDeEnviar(modal): se llama con el formulario ya relleno y las casillas marcadas, justo antes de «Enviar
+    // solicitud». Úsalo para la captura de la entrada (p. ej. la casilla de comunicaciones comerciales marcada).
+    // Devuelve también `aviso` (locator del mensaje de éxito o de error, ya visible) para marcarlo en la captura.
+    async presupuesto(page, { nombre, apellidos, email, telefono, comerciales = false, antesDeEnviar } = {}) {
       const calc = page.getByRole("region", { name: "Calculadora solar" });
       await calc.getByRole("button", { name: "Solicitar presupuesto" }).click();
       const modal = page.getByRole("dialog", { name: "Solicitar presupuesto" });
@@ -136,13 +152,14 @@ module.exports = {
       await tb("Teléfono").fill(telefono);
       await modal.getByText("Acepto la política de privacidad", { exact: true }).click();
       if (comerciales) await modal.getByText("Acepto recibir comunicaciones comerciales", { exact: true }).click();
+      if (antesDeEnviar) await antesDeEnviar(modal);
       await modal.getByRole("button", { name: "Enviar solicitud" }).click();
       const ok = calc.locator(".success");
       const error = modal.locator("[role=alert], .msg_error, .slds-text-color_error").filter({ hasText: /\S/ });
       await ok.or(error).first().waitFor({ timeout: 60_000 });
-      return (await ok.isVisible())
-        ? { ok: true, mensaje: await ok.innerText() }
-        : { ok: false, mensaje: await error.first().innerText() };
+      const aviso = (await ok.isVisible()) ? ok : error.first();
+      await aviso.scrollIntoViewIfNeeded();
+      return { ok: aviso === ok, mensaje: await aviso.innerText(), aviso };
     },
 
     async nuevaSimulacion(page) {
