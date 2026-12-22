@@ -188,6 +188,9 @@ jobs:
                Sigue también las trampas de .sf-ui/lightning.local.js y usa sus tramos `ui.recorrido` (inicio, dirección,
                tejado, consumo, calcular, presupuesto, nueva simulación) para llegar a cada pantalla sin explorarla; no
                leas las guías de referencia del plugin salvo que un tramo falle.
+               EVIDENCIA, por criterio: captura de la entrada que provocaba el defecto antes de enviar (en presupuesto,
+               con `antesDeEnviar`, la casilla marcada), captura del resultado al enviar con marca sobre `aviso`, y la
+               ficha del registro si el criterio habla de datos. Todas con marcas sobre lo que demuestran.
                La org de demo no es un sandbox: el workflow ya exportó SFUI_PERMITIR_ORG con su Org Id, que la guarda
                de sf-ui-skills acepta. Al abrir la sesión, el alias de admin es `${{ env.ADMIN_USER }}` (el username),
                no `demo-dev`: el usuario modelo es el mismo admin y su login JWT borra ese alias. Al cerrar las
