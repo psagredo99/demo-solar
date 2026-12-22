@@ -27,7 +27,7 @@ Cambio solo en Apex (`SolarQuoteService`) y test de regresión. Sin trabajo admi
 - [x] Con la casilla marcada, `Contact.Description` incluye «Consentimiento comercial aceptado el dd/MM/yyyy HH:mm
       (Calculadora Solar)» con la hora del servidor (o la recibida, si viene informada).
 - [x] Sin la casilla, el comportamiento no cambia (oportunidad creada, sin texto de consentimiento).
-- [x] Test de regresión en `SolarCalculatorTest` con `Assert.*` para ambos casos; la suite pasa.
+- [ ] Test de regresión en `SolarCalculatorTest` con `Assert.*` para ambos casos; la suite pasa (pendiente: se ejecuta en el deploy).
 
 ## Decisiones
 - `SolarQuoteService` usa `marketingAcceptedAt` si viene informado y `Datetime.now()` si es null. Se evita el NullPointerException sin tocar el LWC ni el controlador.
