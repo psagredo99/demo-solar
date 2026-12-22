@@ -28,7 +28,7 @@ Identificador: el título del issue #6 dice DR-0002, pero en `demo-dev` el `Dev_
 - [x] Un `marketingAcceptedAt` enviado por el cliente se ignora.
 - [x] Con `marketingAccepted = false` el comportamiento no cambia.
 - [x] Se mantienen `with sharing`, `WITH USER_MODE` y DML en `AccessLevel.USER_MODE`.
-- [x] Test de regresión en `SolarCalculatorTest` con `Assert.*` que cubre el caso y pasa con el resto.
+- [ ] Test de regresión en `SolarCalculatorTest` con `Assert.*` que cubre el caso y pasa con el resto. *(Test escrito; pendiente de ejecutar en el deploy.)*
 
 Trabajo: solo Apex (`SolarQuoteService`, `SolarCalculatorTest`). Sin trabajo de admin ni cambios en el LWC.
 
