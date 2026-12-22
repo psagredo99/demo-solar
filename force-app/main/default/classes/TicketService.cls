@@ -10,7 +10,7 @@ public with sharing class TicketService {
     private static final String NL = '\n';
 
     /**
-     * Abre el issue, guarda el ticket y adjunta el archivo si lo hay.
+     * Guarda el ticket y adjunta el archivo si lo hay. El issue lo abre después TicketIssueJob.abrir.
      * @param t datos del formulario
      * @return el ticket creado (con su número DR-xxxx)
      */
@@ -26,8 +26,6 @@ public with sharing class TicketService {
             Status__c = TicketEstado.RECIBIDO
         );
         insert as user ticket;
-        // El issue se abre después, con el DR-xxxx en el título (ver TicketIssueJob).
-        System.enqueueJob(new TicketIssueJob(ticket.Id, '[' + t.ticketType + '] ' + t.title, cuerpo));
 
         if (String.isNotBlank(t.fileBase64) && String.isNotBlank(t.fileName)) {
             insert as user new ContentVersion(

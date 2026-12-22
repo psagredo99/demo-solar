@@ -9,7 +9,8 @@ public inherited sharing class DevRequestSelector {
      */
     public Dev_Request__c selectById(Id ticketId) {
         return [
-            SELECT Id, Name, Status__c, Resolution__c, Resolution_Type__c, GitHub_Issue_Number__c, GitHub_URL__c
+            SELECT Id, Name, Status__c, Resolution__c, Resolution_Type__c, GitHub_Issue_Number__c, GitHub_URL__c,
+                Type__c, Summary__c, Description__c
             FROM Dev_Request__c
             WHERE Id = :ticketId
             WITH USER_MODE

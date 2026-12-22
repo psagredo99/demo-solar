@@ -2,6 +2,7 @@ import { LightningElement, track, wire } from 'lwc';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import { refreshApex } from '@salesforce/apex';
 import createTicket from '@salesforce/apex/TicketController.createTicket';
+import openIssue from '@salesforce/apex/TicketController.openIssue';
 import getSampleTicket from '@salesforce/apex/TicketController.getSampleTicket';
 import getMyTickets from '@salesforce/apex/TicketController.getMyTickets';
 import closeTicket from '@salesforce/apex/TicketController.closeTicket';
@@ -307,7 +308,12 @@ export default class TicketPanel extends LightningElement {
                 fileBase64: inc ? this.fileBase64 : null
             };
             const rec = await createTicket({ input });
-            this.toast('Ticket creado', `${rec.Name}: issue de GitHub abierto. La IA lo está analizando.`, 'success');
+            const conIssue = await openIssue({ ticketId: rec.Id });
+            if (conIssue.GitHub_Issue_Number__c) {
+                this.toast('Ticket creado', `${rec.Name}: issue #${conIssue.GitHub_Issue_Number__c} abierto en GitHub. La IA lo está analizando.`, 'success');
+            } else {
+                this.toast('Ticket creado', `${rec.Name} guardado. GitHub no ha respondido; el issue se abrirá en segundo plano.`, 'warning');
+            }
             this.resetForm();
             await refreshApex(this.wiredTickets);
             this.select(rec.Id);

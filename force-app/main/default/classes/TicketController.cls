@@ -37,7 +37,7 @@ public with sharing class TicketController {
     }
 
     /**
-     * Crea el ticket y su issue de GitHub.
+     * Crea el ticket. El panel abre después su issue con openIssue (otra transacción: callout tras DML).
      * @param input datos del formulario
      * @return el ticket creado
      */
@@ -50,6 +50,23 @@ public with sharing class TicketController {
             return TicketService.crear(input);
         } catch (Exception e) {
             throw new AuraHandledException('No se pudo crear el ticket: ' + e.getMessage());
+        }
+    }
+
+    /**
+     * Abre el issue de GitHub del ticket al momento, sin pasar por la cola asíncrona.
+     * Si GitHub no responde, deja un reintento en segundo plano y devuelve el ticket sin issue
+     * (no lanza excepción: desharía el reintento encolado).
+     * @param ticketId ticket recién creado
+     * @return el ticket; con GitHub_Issue_Number__c si el issue se abrió
+     */
+    @AuraEnabled
+    public static Dev_Request__c openIssue(Id ticketId) {
+        try {
+            return TicketIssueJob.abrir(ticketId);
+        } catch (Exception e) {
+            System.enqueueJob(new TicketIssueJob(ticketId));
+            return new DevRequestSelector().selectById(ticketId);
         }
     }
 
