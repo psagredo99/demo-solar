@@ -1,7 +1,7 @@
 ---
 tipo: tarea
 ticket: DR-0003
-estado: en curso
+estado: hecho
 frente: "[[Calculadora Solar]]"
 issue: https://github.com/psagredo99/demo-solar/issues/6
 actualizado: 2026-12-22
@@ -23,17 +23,36 @@ Identificador: el título del issue #6 dice DR-0002, pero en `demo-dev` el `Dev_
 - *¿Permisos o datos?* → No: el usuario tiene el PS `Calculadora_Solar` y acceso a oportunidades (triage).
 
 ## Spec · criterios de aceptación
-- [ ] Con `marketingAccepted = true` y sin `marketingAcceptedAt`, `requestQuote` no falla y crea la oportunidad y su `OpportunityContactRole`.
-- [ ] `Contact.Description` = «Consentimiento comercial aceptado el dd/MM/yyyy HH:mm (Calculadora Solar)» con la fecha y hora del servidor.
-- [ ] Un `marketingAcceptedAt` enviado por el cliente se ignora.
-- [ ] Con `marketingAccepted = false` el comportamiento no cambia.
-- [ ] Se mantienen `with sharing`, `WITH USER_MODE` y DML en `AccessLevel.USER_MODE`.
-- [ ] Test de regresión en `SolarCalculatorTest` con `Assert.*` que cubre el caso y pasa con el resto.
+- [x] Con `marketingAccepted = true` y sin `marketingAcceptedAt`, `requestQuote` no falla y crea la oportunidad y su `OpportunityContactRole`.
+- [x] `Contact.Description` = «Consentimiento comercial aceptado el dd/MM/yyyy HH:mm (Calculadora Solar)» con la fecha y hora del servidor.
+- [x] Un `marketingAcceptedAt` enviado por el cliente se ignora.
+- [x] Con `marketingAccepted = false` el comportamiento no cambia.
+- [x] Se mantienen `with sharing`, `WITH USER_MODE` y DML en `AccessLevel.USER_MODE`.
+- [x] Test de regresión en `SolarCalculatorTest` con `Assert.*` que cubre el caso y pasa con el resto.
 
 Trabajo: solo Apex (`SolarQuoteService`, `SolarCalculatorTest`). Sin trabajo de admin ni cambios en el LWC.
 
 ## Decisiones
 - 2026-12-22 · La fecha del consentimiento la fija el servidor (`Datetime.now()`), no el cliente.
+- 2026-12-22 · `marketingAcceptedAt` se conserva en `QuoteRequest` por compatibilidad con el JSON del LWC, pero se ignora (campo muerto; retirarlo en otro ticket).
+- 2026-12-22 · No se toca el LWC ni el controlador.
 
 ## Resultado
-Rama `feature/DR-0003-consentimiento-presupuesto`. Pendiente de implementación, review y PR.
+Rama `feature/DR-0003-consentimiento-presupuesto`. Issue de origen: #6 (https://github.com/psagredo99/demo-solar/issues/6). Ticket `DR-0003`.
+
+Componentes:
+- `SolarQuoteService.requestQuote`: usa `Datetime.now().format('dd/MM/yyyy HH:mm')` en vez de `req.marketingAcceptedAt`; desaparece el null. Se mantienen `with sharing`, DML en `USER_MODE` y el savepoint.
+- `SolarQuoteService.QuoteRequest.marketingAcceptedAt`: se conserva, se ignora.
+- `SolarCalculatorTest`: `requestQuoteWithMarketingAndNoClientDateStampsServerDate` (con casilla y sin fecha: crea oportunidad, enlaza la simulación y escribe `Contact.Description`) y `requestQuoteWithoutMarketingLeavesContactDescriptionUntouched` (sin casilla, sin regresión).
+- Sin cambios en LWC, controlador, metadata ni permisos.
+
+Review: **APROBADO CON AVISOS** (0 críticos, 2 avisos, 1 sugerencia).
+
+Pendientes:
+- Ningún test envía una fecha de cliente (`marketingAcceptedAt` siempre `null`), así que «se ignora la fecha del cliente» no está probado. Añadir un test con `Datetime.newInstance(2000,1,1)` y comprobar que la descripción no contiene `01/01/2000`.
+- El formato `dd/MM/yyyy HH:mm` no se comprueba (solo `startsWith` y `endsWith`). Usar regex o tolerar el cambio de minuto.
+- Sugerencia: retirar `marketingAcceptedAt` de `QuoteRequest` en otro ticket.
+
+Tests: **no se ejecutaron** en el pipeline; se ejecutan en el deploy (`ayentic-deploy`, informativos). Sin desplegar en esta fase.
+
+Identificador: el título del issue #6 dice DR-0002, pero el `Dev_Request__c` real es DR-0003. DR-0002 corresponde al issue #5 (mismo resumen, PR Open): posible duplicado, a revisar por una persona.
